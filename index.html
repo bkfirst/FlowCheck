@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Flowcheck</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="claude:search" content="A cockpit flow trainer organised by aircraft and phase of flight. Place numbered steps on a panel photo, drill them with practice, quiz, find-it and slideshow, and review a debrief. Minimal dark or light design.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&display=swap">
+<style>
+:root{--bg:#000;--s1:#111316;--s2:#1b1e23;--line:#ffffff14;--ink:#f5f6f7;--dim:#8d949e;--mag:#ff4fb8;--good:#3ed598;--bad:#ff6b6b;--warn:#f5b942;--canvas:#08090b;
+ --disp:'B612',ui-sans-serif,system-ui,sans-serif;--ui:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif}
+:root[data-theme=light]{--bg:#f4f5f7;--s1:#fff;--s2:#eceef1;--line:#0000000f;--ink:#0e1116;--dim:#646c77;--mag:#c4127f;--good:#0a7d52;--bad:#c43232;--warn:#8a5a00;--canvas:#e3e6ea}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 var(--ui);overscroll-behavior:none;-webkit-font-smoothing:antialiased}
+#app,#under{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#app{z-index:1}#under{z-index:0;pointer-events:none}
+#app.sliding{box-shadow:-12px 0 32px #0006}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mag);outline-offset:2px}
+button:disabled{opacity:.3;cursor:default}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1,h2,h3{font-family:var(--disp);margin:0;letter-spacing:-.01em}
+.dim{color:var(--dim)}.small{font-size:13px}
+
+.nav{display:flex;align-items:center;gap:8px;padding:8px 12px;min-height:60px}
+.nav .grow{flex:1;min-width:0}
+.nav h2{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav .sub{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:42px;height:42px;border-radius:50%;background:var(--s2);display:grid;place-items:center;flex:none;transition:transform .12s}
+.ib:active,.btn:active{transform:scale(.96)}
+.ib.on{background:var(--ink);color:var(--bg)}
+.btn{min-height:50px;border-radius:14px;background:var(--s2);font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 18px;transition:transform .12s}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.danger{color:var(--bad)}
+.link{font-weight:600;font-size:14px;padding:8px 4px;display:inline-flex;gap:6px;align-items:center}
+
+.scroll{flex:1;overflow:auto;min-height:0;-webkit-overflow-scrolling:touch}
+.page{max-width:640px;margin:0 auto;padding:4px 20px calc(32px + env(safe-area-inset-bottom))}
+.title{font-size:32px;line-height:1.15;margin:4px 0 4px}
+.lead{color:var(--dim);margin:0 0 24px}
+
+.craft{display:block;width:100%;text-align:left;margin-bottom:14px;border-radius:22px;overflow:hidden;background:var(--s1)}
+.craft img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--canvas)}
+.craft span{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.craft b{font-family:var(--disp);font-size:17px;display:block}
+
+/* phase-of-flight spine */
+.phase{position:relative;padding:0 0 18px 32px}
+.phase:before{content:"";position:absolute;left:10px;top:28px;bottom:2px;width:2px;background:var(--line)}
+.phase:last-of-type:before{display:none}
+.phase h3{font-size:14px;margin-bottom:8px;line-height:22px}
+.phase h3 svg{position:absolute;left:0;top:0;width:22px;height:22px}
+svg.i.ph{color:var(--mag)}svg.i.ph.red{color:var(--bad)}
+.item{display:flex;width:100%;align-items:center;gap:12px;text-align:left;background:var(--s1);border-radius:16px;padding:14px 14px 14px 16px;margin-bottom:8px}
+.item .grow{flex:1;min-width:0}.item b{display:block;font-weight:600}
+.tag{font-size:12px;font-weight:600;color:var(--mag);border:1px solid currentColor;border-radius:20px;padding:1px 8px}
+
+.chips{display:flex;gap:6px;overflow-x:auto;padding:0 12px 10px;flex:none;scrollbar-width:none}
+.chips button{white-space:nowrap;height:34px;padding:0 14px;border-radius:20px;font-size:14px;font-weight:600;color:var(--dim);background:var(--s1);display:flex;align-items:center;gap:7px}
+.chips button.on{background:var(--s2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+
+.main{flex:1;display:flex;flex-direction:column;min-height:0}
+.view{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+#stage,.stage{flex:1;position:relative;min-height:160px;background:var(--canvas);touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#stage>svg,.stage>svg{width:100%;height:100%;display:block}
+.tools{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;background:#16181ce6;color:#fff;border-radius:22px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.tools button{width:42px;height:40px;display:grid;place-items:center}
+.tools button.on{color:#ff6cc4}
+.hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#16181ce6;color:#fff;border-radius:20px;padding:7px 14px;font-size:13px;white-space:nowrap;pointer-events:none}
+
+.sheet{background:var(--s1);border-radius:24px 24px 0 0;display:flex;flex-direction:column;min-height:0;padding-bottom:env(safe-area-inset-bottom);margin-top:-1px}
+.sheet.open{height:62%}
+.grab{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px 6px;width:100%}
+.grab b{font-family:var(--disp);font-size:14px}
+.sheet .body{display:none;padding:0 16px 8px}
+.sheet.open .body{display:block}
+.dock{display:flex;gap:8px;padding:6px 16px 12px}
+.dock .btn.pri{flex:1}
+.dock .btn{padding:0;min-width:52px;flex-direction:column;gap:2px;font-size:11px}
+.dock .btn.pri{flex-direction:row;font-size:16px;gap:8px}
+.group{margin-bottom:18px}
+.ghead{display:flex;align-items:center;gap:8px;padding:6px 0}
+.ghead b{flex:1;font-size:14px}
+.sw{position:relative;overflow:hidden;--rowbg:var(--bg)}
+.sheet .sw,.panel .sw{--rowbg:var(--s1)}
+.step,.sec{position:relative;z-index:1;display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);background:var(--rowbg);cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .24s cubic-bezier(.2,.8,.2,1),background-color .15s}
+.step{min-height:56px}.sec{min-height:42px;color:var(--dim);font-size:13px;font-weight:600}
+.sec .txt{flex:1;display:flex;align-items:center;gap:10px}.sec .txt:after{content:"";flex:1;height:1px;background:var(--line)}
+.sw.moving>.step,.sw.moving>.sec{transition:none}
+.sw.sel>.step{background:var(--s2)}
+.sw.lift{z-index:3;overflow:visible}
+.sw.lift>.step,.sw.lift>.sec{background:var(--s2);border-radius:12px;box-shadow:0 8px 24px #0007;transition:none}
+.del{position:absolute;top:1px;right:0;bottom:0;width:88px;background:#c43232;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;visibility:hidden}
+.sw.open>.del,.sw.moving>.del{visibility:visible}
+.num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--disp);color:#08090b;flex:none}
+.box{width:26px;height:26px;margin:0 2px;border-radius:8px;border:2px solid var(--dim);display:grid;place-items:center;flex:none}
+.box.on{background:var(--good);border-color:var(--good);color:#08090b}.box svg.i{width:18px;height:18px;stroke-width:3}
+.step .txt{flex:1;min-width:0;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px}
+.step .act{font:700 13px var(--disp);text-align:right;color:var(--dim);text-transform:uppercase}
+.step.ticked .txt{opacity:.45}
+.tail{display:flex;justify-content:space-between}
+.tips{list-style:none;margin:14px 0 4px;padding:12px 0 0;border-top:1px solid var(--line);color:var(--dim);font-size:13px;line-height:1.8}
+.tips b{color:var(--ink);font-weight:600}
+.status{display:flex;align-items:center;gap:10px;padding:0 16px 10px;font-size:13px;color:var(--dim)}
+.track{flex:1;height:3px;border-radius:3px;background:var(--s2);overflow:hidden}.track i{display:block;height:100%;background:var(--mag);transition:width .25s}
+.clock{font-family:var(--disp);font-variant-numeric:tabular-nums}
+.prompt{padding:18px 20px 14px}
+.prompt .big{font:700 24px/1.2 var(--disp);margin:6px 0}
+.prompt .call{font:700 17px var(--disp);color:var(--mag);text-transform:uppercase}
+.row{display:flex;gap:8px;margin-top:16px}.row>.btn{flex:1}
+
+.tabs{display:flex;flex:none;border-top:1px solid var(--line);background:var(--s1);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;font-size:12px;font-weight:600;color:var(--dim)}
+.tabs button.on{color:var(--ink)}
+.scroll{overflow-x:hidden}
+.seg{display:flex;gap:4px;background:var(--s1);border-radius:14px;padding:4px;margin:12px 0 16px}
+.seg button{flex:1;min-height:42px;border-radius:11px;font-weight:700;color:var(--dim)}
+.seg button.on{background:var(--s2);color:var(--ink)}.seg button.on.red{background:var(--bad);color:var(--bg)}
+.sw.card{margin-bottom:8px;border-radius:16px}.sw.card>.item{margin:0;position:relative;z-index:1;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+.sw.card.moving>.item{transition:none}.sw.card.lift>.item{background:var(--s2);box-shadow:0 8px 24px #0007}.sw.card.done{opacity:1}
+.item.fl{min-height:66px}.item.fl.done{opacity:.6}.item.fl.emg{box-shadow:inset 3px 0 0 var(--bad)}
+.nextl{width:100%;min-height:66px;justify-content:space-between;text-align:left;margin-bottom:14px;font-size:18px}
+.nextl small{display:block;font-size:12px;opacity:.65}
+.t.big{font-size:15px;color:var(--ink)}
+h2.red{color:var(--bad)}
+.fit{display:flex;width:100%;align-items:center;gap:14px;text-align:left;min-height:66px;padding:10px 12px;border-radius:16px;margin-bottom:4px;font-size:18px;border:2px solid transparent}
+.fit .what{flex:1;min-width:0}.fit .do{font:700 16px var(--disp);text-transform:uppercase;text-align:right;max-width:46%}
+.fit.cur{background:var(--s1);border-color:var(--mag);font-size:21px}.fit.cur .do{font-size:19px;color:var(--mag)}
+.fit.on .what,.fit.on .do{opacity:.4}
+.fsec{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;text-align:left;font:700 15px var(--disp);color:var(--warn);padding:16px 12px 10px;border-top:1px solid var(--line)}
+.fsec small{font:600 12px var(--ui);color:var(--dim);white-space:nowrap}
+.fsub{font-size:14px;display:flex;align-items:center;gap:8px;padding:14px 12px 6px}
+.flybar{display:flex;gap:10px;flex:none;max-width:640px;width:100%;margin:0 auto;padding:10px 16px calc(14px + env(safe-area-inset-bottom))}
+.flybar .btn{min-height:68px}.flybar .btn.pri{flex:1;font-size:21px}.flybar #un{width:68px;padding:0}
+.stats{display:flex;background:var(--s1);border-radius:18px;margin-bottom:14px}
+.stats div{flex:1;padding:14px 6px;text-align:center;font-size:12px;color:var(--dim)}
+.stats div+div{border-left:1px solid var(--line)}
+.stats b{display:block;font:700 22px var(--disp);color:var(--ink)}
+.panel{background:var(--s1);border-radius:18px;padding:4px 16px;margin-bottom:14px}
+.panel h3{font-size:14px;padding:14px 0 6px}
+.log{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.log .grow{flex:1;min-width:0}.log .t{text-align:right;font-size:12px;color:var(--dim)}
+.bars{display:flex;align-items:flex-end;gap:5px;height:64px;margin:10px 0}
+.bars i{flex:1;max-width:24px;background:var(--s2);border-radius:5px}.bars i:last-child{background:var(--mag)}
+
+dialog{background:var(--s1);color:var(--ink);border:0;border-radius:26px 26px 0 0;width:100%;max-width:520px;margin:auto auto 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));max-height:88%;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:20px;margin-bottom:4px}
+.xb{position:sticky;top:0;float:right;margin:-8px -6px 0 8px;z-index:2;width:36px;height:36px}
+@media (min-width:640px){dialog{margin:auto;border-radius:26px}}
+/* a phone keyboard covers the bottom half, so boxes you type in open at the top and scroll within the rest */
+@media (pointer:coarse) and (max-width:639px){dialog:has(input,textarea){margin:calc(env(safe-area-inset-top) + 8px) auto auto;max-height:52%;border-radius:26px;width:calc(100% - 16px)}}
+@media (prefers-reduced-motion:no-preference){dialog[open]{animation:up .22s ease-out}@keyframes up{from{transform:translateY(24px);opacity:0}}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+label{display:block;font-size:13px;color:var(--dim);margin:14px 0 6px}
+textarea{font:inherit;color:inherit;width:100%;background:var(--s2);border:0;border-radius:12px;padding:12px 14px;resize:vertical}
+textarea:focus-visible{outline:2px solid var(--mag);outline-offset:2px}
+.sech{font-size:17px;margin:0 0 10px}
+.frow{display:flex;gap:6px;margin-bottom:6px;align-items:center}.frow input:first-child{width:38%}.frow input{min-width:0;flex:1}.frow input:first-child{flex:none}
+.panel .ghead{padding:0}
+input,select{width:100%;background:var(--s2);border:0;border-radius:12px;padding:0 14px;height:48px}
+.check{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px}
+.check input{width:20px;height:20px;accent-color:var(--mag)}
+.menu button{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;border-top:1px solid var(--line);text-align:left}
+.menu button:first-child{border-top:0}.menu .danger{color:var(--bad)}
+.swatches{display:flex;gap:12px;flex-wrap:wrap}.swatches button{width:36px;height:36px;border-radius:50%;color:#08090b;display:grid;place-items:center}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:22px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;width:max-content;max-width:88vw;text-align:center}
+#toast.show{opacity:1}
+@media (min-width:760px) and (min-aspect-ratio:1/1){.main{flex-direction:row}.sheet,.sheet.open{width:360px;height:auto;border-radius:0;margin:0}.sheet .body{display:block;flex:1}.sheet .dock{margin-top:auto}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status"></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="file" accept="image/*,application/pdf" hidden>
+<input type="file" id="impfile" accept=".json,application/json" hidden>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const COLORS=['#ff4fb8','#38c8e8','#3ed598','#f5b942','#b4a2ff','#ff8a65'];
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2600)}
+
+/* ---------- flat Cessna 152 panel (original drawing, a study layout rather than any one aircraft) ---------- */
+function c152Svg(){
+ const t=(x,y,l,s=17,c='#c9d1dc')=>`<text x="${x}" y="${y}" font-family="Arial" font-weight="700" font-size="${s}" fill="${c}" text-anchor="middle">${l}</text>`;
+ const box=(x,y,w,h,f='#14171c',r=12)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" stroke="#59616d" stroke-width="3"/>`;
+ const dial=(x,y,r,l,a)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#0b0d10" stroke="#59616d" stroke-width="7"/>`+[...Array(12)].map((_,i)=>`<path d="M${x} ${y-r+9}v10" stroke="#aab" stroke-width="3" transform="rotate(${i*30} ${x} ${y})"/>`).join('')+`<path d="M${x} ${y}v${-r*.68}" stroke="#fff" stroke-width="5" transform="rotate(${a} ${x} ${y})"/><circle cx="${x}" cy="${y}" r="7" fill="#ddd"/>`+t(x,y+r*.55,l,r>60?16:14);
+ const rocker=(x,y,l,f='#e6e8eb')=>box(x-22,y-36,44,72)+`<rect x="${x-14}" y="${y-28}" width="28" height="30" rx="5" fill="${f}"/>`+t(x,y+62,l,15);
+ const knob=(x,y,r,l,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="#9aa1ab" stroke-width="4"/><circle cx="${x}" cy="${y}" r="${r*.35}" fill="#0005"/>`+t(x,y+r+24,l,15);
+ const yoke=x=>`<path d="M${x-120} 880q-10 90 60 95h120q70-5 60-95" fill="none" stroke="#0b0c0f" stroke-width="34" stroke-linecap="round"/><rect x="${x-24}" y="945" width="48" height="60" rx="10" fill="#0b0c0f"/>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100"><rect width="1600" height="1100" fill="#2a2d33"/><path d="M0 0H1600V165Q800 70 0 165Z" fill="#121418"/>`+
+ box(755,40,90,70,'#0b0d10')+t(800,70,'N  3',20)+t(800,98,'COMPASS',13)+
+ dial(150,255,58,'FUEL L  R',-40)+dial(150,385,58,'OIL T / P',35)+dial(150,510,54,'SUCTION',-70)+dial(150,625,48,'AMMETER',0)+
+ dial(330,300,82,'AIRSPEED',40)+dial(520,300,82,'ATTITUDE',0)+dial(710,300,82,'ALTIMETER',130)+dial(330,490,82,'TURN COORD',-15)+dial(520,490,82,'HEADING',90)+dial(710,490,82,'VERT SPEED',-90)+
+ dial(885,490,72,'TACH RPM',-100)+
+ box(835,225,110,50,'#1d1608')+t(885,257,'LOW VOLT',18,'#f5b942')+
+ box(990,225,320,72)+t(1150,258,'COM 122.40   NAV 114.90',22,'#5fe39a')+t(1150,286,'RADIOS',14)+
+ box(990,315,320,72)+t(1150,348,'NAV / ADF',22,'#5fe39a')+t(1150,376,'NAV AIDS',14)+
+ box(990,405,320,72)+t(1150,438,'7000  ALT',24,'#ffcf5a')+t(1150,466,'TRANSPONDER',14)+
+ box(1370,240,180,230,'#24272d')+t(1460,362,'GLOVE BOX',15,'#77808c')+
+ `<rect x="40" y="680" width="1520" height="170" rx="14" fill="#1f2228"/>`+
+ box(80,712,66,70)+`<rect x="88" y="720" width="23" height="40" rx="4" fill="#c0392b"/><rect x="115" y="720" width="23" height="40" rx="4" fill="#c0392b"/>`+t(113,810,'MASTER',15)+t(113,830,'ALT  BAT',12)+
+ knob(225,748,28,'PRIMER','#2b2f36')+
+ `<circle cx="340" cy="748" r="36" fill="#111" stroke="#999" stroke-width="4"/><path d="M340 748l18-25" stroke="#eee" stroke-width="9"/>`+t(340,810,'IGNITION',15)+t(340,830,'MAGS',12)+
+ box(435,715,210,66)+[...Array(12)].map((_,i)=>`<circle cx="${455+(i%6)*34}" cy="${735+Math.floor(i/6)*28}" r="9" fill="#0b0d10" stroke="#aaa" stroke-width="2"/>`).join('')+t(540,810,'CIRCUIT BREAKERS',15)+
+ rocker(690,748,'BEACON','#c0392b')+rocker(760,748,'LAND')+rocker(830,748,'NAV')+rocker(900,748,'STROBE')+rocker(970,748,'PITOT')+rocker(1040,748,'AVIONICS')+
+ knob(1130,745,32,'CARB HEAT','#8a8f98')+knob(1230,738,40,'THROTTLE','#111')+`<circle cx="1230" cy="822" r="13" fill="#555" stroke="#999" stroke-width="3"/>`+t(1300,828,'FRICTION',12)+knob(1325,745,32,'MIXTURE','#c0392b')+
+ box(1400,708,40,85)+`<rect x="1406" y="716" width="28" height="22" rx="4" fill="#ddd"/>`+box(1446,708,22,85,'#0b0d10',5)+t(1434,816,'FLAPS',15)+
+ knob(1525,718,17,'','#777')+knob(1525,790,17,'','#777')+t(1525,840,'CABIN AIR',12)+
+ yoke(470)+yoke(1330)+`<rect x="446" y="888" width="48" height="26" rx="6" fill="#b3261e"/>`+t(470,875,'CONTROL LOCK',14)+t(470,1030,'CONTROLS',15)+
+ `<rect x="70" y="860" width="140" height="56" rx="10" fill="#14171c" stroke="#666f7c" stroke-width="3"/>`+t(140,894,'PARK BRAKE',15)+
+ `<rect x="240" y="990" width="80" height="90" rx="10" fill="#15171b" stroke="#555" stroke-width="3"/><rect x="620" y="990" width="80" height="90" rx="10" fill="#15171b" stroke="#555" stroke-width="3"/>`+t(280,975,'BRAKES',15)+t(660,975,'BRAKES',15)+
+ `<rect x="855" y="870" width="340" height="220" rx="18" fill="#1b1f25"/>`+
+ `<rect x="1060" y="885" width="70" height="130" rx="14" fill="#111"/><path d="M1060 905h70M1060 925h70M1060 945h70M1060 965h70M1060 985h70" stroke="#666" stroke-width="5"/>`+t(1095,1045,'ELEV TRIM',15)+
+ `<circle cx="935" cy="970" r="52" fill="#8b1e1e" stroke="#ddd" stroke-width="5"/><rect x="926" y="925" width="18" height="60" rx="6" fill="#fff"/>`+t(935,1052,'FUEL SHUTOFF',15)+`</svg>`;
+}
+/* where each cockpit item sits on that drawing, by its name in the checklist */
+const SPOTS=Object.fromEntries([
+ ['113,748','master switch;master switch (alt);alternator'],['225,748','prime;primer'],['340,748','ignition switch;magnetos;cranking'],['540,748','circuit breakers'],
+ ['690,748','beacon light;beacon'],['830,748','lights;navigation light switch;all other switches (except ignition);electrical equipment (except beacon)'],
+ ['900,748','strobe light switch;non essential equipment'],['970,748','pitot heat switch'],['1040,748','radio/electrical switches'],
+ ['1130,745','carburettor heat;carb heat'],['1230,738','throttle;power'],['1230,822','throttle friction nut'],['1325,745','mixture;engine: mixture'],['1420,750','flaps'],['1525,755','cabin heat/air;cabin heat/air vents'],
+ ['935,970','fuel selector valve;fuel shutoff valve;fuel shut off valve'],['1095,950','elevator trim'],['140,888','parking brake'],['280,1030','brakes'],['470,955','flight controls'],['470,901','control lock'],
+ ['150,255','fuel'],['150,385','oil pressure;instruments;ts & ps;engine: oil temp & pressure'],['150,510','suction gauge;engine: suction'],['150,625','ammeter;engine: ammeter'],
+ ['330,300','airspeed;no power available'],['520,300','flight instruments'],['710,300','altitude;altimeter'],['520,490','directional indicator'],['885,490','engine instruments'],['885,250','over voltage light'],
+ ['1150,260','radios;radio;radios, autopilot, electrical equip.'],['1150,350','radios & nav aids'],['1150,440','transponder']
+].flatMap(([at,names])=>names.split(';').map(n=>[n,at.split(',').map(Number)])));
+const C152_URL='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(c152Svg());
+
+/* ---------- drawn panel, still used by copies of the former sample template ---------- */
+function sampleSvg(){
+ const txt=(x,y,t,s=22,c='#c9d1dc')=>`<text x="${x}" y="${y}" font-family="Arial" font-size="${s}" fill="${c}" text-anchor="middle">${t}</text>`;
+ const gauge=(x,y,l,a)=>`<circle cx="${x}" cy="${y}" r="88" fill="#0b0d10" stroke="#59616d" stroke-width="8"/>`+[...Array(12)].map((_,i)=>`<path d="M${x} ${y-78}v12" stroke="#aab" stroke-width="3" transform="rotate(${i*30} ${x} ${y})"/>`).join('')+`<path d="M${x} ${y}v-62" stroke="#fff" stroke-width="6" transform="rotate(${a} ${x} ${y})"/><circle cx="${x}" cy="${y}" r="9" fill="#ddd"/>`+txt(x,y+44,l,18);
+ const sw=(x,y,l,red)=>`<rect x="${x-24}" y="${y-40}" width="48" height="80" rx="8" fill="#14171c" stroke="#666f7c" stroke-width="3"/><rect x="${x-16}" y="${y-2}" width="32" height="34" rx="6" fill="${red?'#c0392b':'#e6e8eb'}"/>`+txt(x,y+68,l,18);
+ const knob=(x,y,l,c)=>`<circle cx="${x}" cy="${y}" r="38" fill="${c}" stroke="#888f99" stroke-width="5"/><circle cx="${x}" cy="${y}" r="14" fill="#0006"/>`+txt(x,y+66,l,18);
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100"><rect width="1600" height="1100" fill="#23262c"/><rect width="1600" height="150" fill="#3a4656"/><path d="M0 150Q800 40 1600 150V210H0Z" fill="#121418"/>`+
+ gauge(250,330,'AIRSPEED',40)+gauge(455,330,'ATTITUDE',0)+gauge(660,330,'ALTITUDE',130)+gauge(250,535,'TURN',-20)+gauge(455,535,'HEADING',90)+gauge(660,535,'VERT SPEED',-90)+
+ gauge(880,330,'TACH',-100)+gauge(880,535,'FUEL / OIL',30)+
+ `<rect x="1040" y="240" width="420" height="120" rx="10" fill="#0e1116" stroke="#59616d" stroke-width="4"/>`+txt(1250,295,'COM 122.80   NAV 114.30',28,'#5fe39a')+txt(1250,340,'RADIO / GPS',18)+
+ `<rect x="1040" y="400" width="420" height="90" rx="10" fill="#0e1116" stroke="#59616d" stroke-width="4"/>`+txt(1250,445,'XPDR  1200  ALT',28,'#ffcf5a')+txt(1250,478,'TRANSPONDER',18)+
+ `<rect x="70" y="680" width="820" height="180" rx="14" fill="#20242b"/>`+
+ `<circle cx="150" cy="760" r="48" fill="#111" stroke="#999" stroke-width="5"/><path d="M150 760l24-34" stroke="#eee" stroke-width="10"/>`+txt(150,840,'MAGNETOS',18)+
+ sw(270,750,'ALT',1)+sw(330,750,'BAT',1)+sw(440,750,'FUEL PUMP')+sw(550,750,'BEACON')+sw(660,750,'LANDING')+sw(810,750,'AVIONICS')+
+ knob(1000,730,'CARB HEAT','#777')+knob(1140,730,'THROTTLE','#111')+knob(1280,730,'MIXTURE','#c0392b')+
+ `<rect x="1400" y="650" width="90" height="190" rx="12" fill="#14171c" stroke="#666f7c" stroke-width="3"/><rect x="1412" y="670" width="66" height="30" rx="6" fill="#ddd"/>`+txt(1445,875,'FLAPS',18)+
+ `<rect x="540" y="900" width="520" height="180" rx="20" fill="#1b1f25"/><circle cx="700" cy="985" r="66" fill="#8b1e1e" stroke="#ddd" stroke-width="5"/><path d="M700 985v-55" stroke="#fff" stroke-width="16"/>`+txt(700,1074,'FUEL SELECTOR',18)+
+ `<rect x="880" y="920" width="80" height="140" rx="16" fill="#111"/><path d="M880 945h80M880 965h80M880 985h80M880 1005h80M880 1025h80" stroke="#555" stroke-width="5"/>`+txt(1010,995,'TRIM',18)+`</svg>`;
+}
+const SAMPLE_URL='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sampleSvg());
+/* ---------- Cessna 152 template, the built-in C152 checklist ----------
+   One step per line "Item|Action". A line starting "#" is a section heading;
+   "~" is something you check off that is not a control on the panel. */
+const C152=[
+['preflight','Preflight inspection','Preflight',`#Cabin
+Documents|Check
+Control wheel lock|Remove
+Ignition switch|Off
+All switches & avionics|Off
+Master (batt) switch|On
+Flaps|Extend
+Master switch|Off
+#Empennage
+Rudder gust lock|Remove
+Tail tie down|Disconnect
+Control surfaces|Check
+#Right wing trailing edge
+Aileron|Check
+#Right wing
+Wing tie down|Disconnect
+Main wheel type|Check
+Fuel drain|Check
+Fuel quantity|Dip
+Fuel filler cap|Secure
+#Nose
+Engine oil level|Check
+Fuel strainer|Drain
+Propeller & spinner|Check
+Landing light(s)|Check
+Carburettor air filter|Check
+Nose wheel strut & tyre|Check
+#Left side
+Static vent|Check
+#Left wing
+Wing tie down|Disconnect
+Main wheel tyre|Check
+Fuel drain|Check
+Fuel quantity|Dip
+Fuel filler cap|Secure
+#Left wing leading edge
+Pitot tube|Check
+Fuel tank vent opening|Check
+Stall warning opening|Check
+#Left wing trailing edge
+Aileron|Check`],
+['before-start','Before starting engine','Start',`~Preflight inspection|Complete
+~Seats, belts, shoulder harnesses|Adjust & lock
+Fuel selector valve|On
+~Radio clearance|Obtained
+Radios, autopilot, electrical equip.|Off
+Brakes|Test & set
+Circuit breakers|Check`],
+['start','Starting engine','Start',`Brakes|On
+Fuel selector valve|On
+Mixture|Full & free, set rich
+Carburettor heat|Full & free, set cold
+Throttle|Full & free, set open 1/4”
+Prime|As required
+Beacon light|On
+Master switch|On
+~Propeller area|Clear
+Ignition switch|Start
+Oil pressure|Check
+Throttle|Set 1000 RPM
+Cabin heat/air|Closed`],
+['after-start','After engine start','Start',`Ammeter|Check charging
+Radios|On & check
+Flaps|Up in stages
+Transponder|Standby`],
+['before-takeoff','Before take off','Takeoff',`~Cabin doors & windows|Closed & locked
+Parking brake|Set
+Flight controls|Free & correct
+Flight instruments|Set
+Fuel selector valve|On
+Mixture|Rich (below 5000ft)
+Elevator trim|Check & set takeoff
+Throttle|Set 1700 RPM
+Magnetos|Check (150 drop max / 75 max diff)
+Carburettor heat|Check
+Engine instruments|Check
+Ammeter|Check
+Suction gauge|Check
+Throttle|Set idle, check & set 1000 RPM
+Radios & nav aids|Set
+Throttle friction nut|Adjust
+Ignition switch|Both
+Primer|Locked
+Flaps|Set as required
+Transponder|ALT
+Lights|As required
+Parking brake|Release`],
+['after-takeoff','After take off (300ft)','Climb',`Flaps|Up
+Ts & Ps|Green`],
+['cruise','Cruise','Cruise',`Fuel|On & sufficient
+Radio|Check
+Engine: oil temp & pressure|Check
+Engine: suction|Check
+Engine: ammeter|Check
+Engine: mixture|As required
+Directional indicator|Aligned
+Altitude|Set QNH`],
+['before-landing','Before landing','Approach',`Brakes|Off
+~Undercarriage|Fixed
+Altimeter|Set
+Mixture|Rich
+Fuel selector valve|On
+Instruments|Oil temp & pressure green
+Carburettor heat|On
+~Harnesses, seats & belts|Secure`],
+['after-landing','After landing','Landing',`Flaps|Up
+Carburettor heat|Cold
+Transponder|Standby`],
+['securing','Securing the aircraft','Shutdown',`Parking brake|Set
+Electrical equipment (except beacon)|Off
+Mixture|Idle cut off
+Ignition switch|Off
+Beacon|Off
+Master switch|Off
+Control lock|Install`],
+['e-to-run','Engine failure during takeoff run','Emergency',`Throttle|Idle
+Brakes|Apply
+Flaps|Retract
+Mixture|Idle cut off
+Ignition switch|Off
+Master switch|Off`],
+['e-after-to','Engine failure immediately after takeoff','Emergency',`Airspeed|60 KIAS
+~Select landing site|Within 30º of heading
+Mixture|Idle cut off
+Fuel shutoff valve|Off
+Ignition switch|Off
+Flaps|As required
+Master switch|Off
+~Doors|Unlatch`],
+['e-flight','Engine failure during flight','Emergency',`Airspeed|60 KIAS
+~Landing site|Select
+~Fault|Find
+Fuel shut off valve|On
+Mixture|Rich
+Carb heat|Warm
+Ignition switch|Both/Start
+Primer|In & locked
+#If engine fails to restart
+Airspeed|60 KIAS
+Fuel shutoff valve|Off
+Mixture|Idle cut off
+Ignition switch|Off
+Flaps|As required (40º recommended)
+Master switch|Off
+~Doors|Unlatch prior to touch down
+~Touchdown|Slightly tail low
+Brakes|Apply heavily`],
+['e-precaution','Precautionary landing with power','Emergency',`Flaps|Select 20º
+Airspeed|60 KIAS
+~Landing site|Select & inspect
+Radio/electrical switches|Off
+Flaps|Select 40º (final approach)
+Airspeed|55 KIAS
+Master switch|Off
+~Doors|Unlatch prior to touch down
+~Touchdown|Slightly tail low
+Ignition switch|Off
+Brakes|Apply heavily`],
+['e-ditching','Ditching','Emergency',`Radio|Transmit mayday 121.50
+~Heavy objects|Secure or jettison
+#Approach
+~High wind / heavy sea|Into the wind
+~Light wind / heavy swell|Parallel to swells
+Flaps|20º to 40º
+Power|300ft descent at 55 KIAS
+No power available|60 KIAS
+~Doors|Unlatch
+~Touchdown|Level attitude
+~Face|Cushion
+~Aeroplane|Evacuate
+~Life rafts/vests|Inflate`],
+['e-fire-start','Engine fire during ground start','Emergency',`Cranking|Continue
+#If engine starts
+Throttle|1700 RPM
+Mixture|Idle cut off
+~Engine|Shutdown and inspect
+#If engine fails to start
+Throttle|Full open
+Mixture|Idle cut off
+Cranking|Continue
+~Fire extinguisher|Obtain
+~Engine|Secure
+Master switch|Off
+Ignition switch|Off
+Fuel selector valve|Off
+~Fire|Extinguish
+~Fire damage|Inspect`],
+['e-fire-flight','Engine fire in flight','Emergency',`Mixture|Idle cut off
+Fuel selector valve|Off
+Master switch|Off
+Cabin heat/air vents|Closed
+Airspeed|85 KIAS
+~Forced landing|Execute`],
+['e-fire-elec','Electrical fire in flight','Emergency',`Master switch|Off
+All other switches (except ignition)|Off
+Cabin heat/air vents|Closed
+~Fire extinguisher|Activate
+~After discharge|Ventilate cabin
+Master switch|On
+Circuit breakers|Check (do NOT reset)
+Radio/electrical switches|On (one at a time)
+Cabin heat/air vents|Open`],
+['e-fire-cabin','Cabin fire','Emergency',`Master switch|Off
+Cabin heat/air vents|Closed
+~Fire extinguisher|Activate
+~After discharge|Ventilate cabin
+~Land|As soon as possible`],
+['e-fire-wing','Wing fire','Emergency',`Navigation light switch|Off
+Pitot heat switch|Off
+Strobe light switch|Off
+~Sideslip|Keep flames from fuel tanks & cabin
+~Land|As soon as possible using minimum flap`],
+['e-flat-tyre','Landing with flat main tyre','Emergency',`~Approach|Normal
+~Touchdown|Good tyre first
+~Landing|Hold off flat tyre as long as possible`],
+['e-electrical','Electrical supply malfunction','Emergency',`#Overvoltage light illuminates
+Master switch (Alt)|Off
+Master switch (Alt)|On
+Over voltage light|Shows off
+#If overvoltage light illuminates again
+~Flight|Terminate as soon as possible
+#Ammeter shows discharge
+Alternator|Recycle
+#If ammeter still shows discharge
+Alternator|Off
+Non essential equipment|Off
+~Flight|Terminate as soon as possible`],
+['e-radio','Radio failure','Emergency',`Radio|Check frequency
+Radio|Check volume
+Radio|Check squelch
+~Mic & ear plugs|Check
+~Transmit|Blind
+Transponder|7600`]];
+const FREQS=[['Weston','TWR 122.40, ATIS 118.87'],['Baldonnel','TWR 123.50, RAD 122.00'],['Dublin','CTR 124.65/129.17, TWR 118.60'],['Shannon','CTR 124.70/127.50'],['Abbeyshrule','A/G 122.60'],['Clonbullogue','A/G 128.55'],['Trim','A/G 123.30']];
+function c152(){
+ return C152.map(([key,name,phase,text],order)=>({id:'t152-'+key,name,craftId:'tpl-c152',phase,order,updated:0,photo:{kind:key==='preflight'?'none':'c152',w:1600,h:1100},
+  ext:key==='preflight',subflows:[{id:'a',name:phase==='Emergency'?'Emergency':'Checklist',color:phase==='Emergency'?'#ff6b6b':COLORS[0]}],
+  items:text.split('\n').map((l,i)=>{if(l[0]==='#')return {id:key+i,type:'divider',sub:'a',label:l.slice(1)};const chk=l[0]==='~',[label,action]=l.slice(chk?1:0).split('|');const at=!chk&&key!=='preflight'&&SPOTS[label.toLowerCase()];return {id:key+i,type:'step',sub:'a',label,action,...(chk?{chk}:{}),...(at?{x:at[0]/1600,y:at[1]/1100}:{})}})}));
+}
+/* copies made before items had a type are matched against the built-in list */
+const CHECKS=new Set(C152.flatMap(c=>c[3].split('\n').filter(l=>l[0]==='~').map(l=>l.slice(1).toLowerCase())));
+const isCheck=i=>i.type==='step'&&(i.chk??(i.x==null&&CHECKS.has((i.label+'|'+i.action).toLowerCase())));
+const placed=i=>i.type==='step'&&i.x!=null&&!isCheck(i);
+/* walk-around checks happen outside: a tick list with no photo or drills */
+const isExt=f=>f.ext??f.phase==='Preflight';
+const NOPHOTO='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100"><rect width="1600" height="1100" fill="#14161a"/><text x="800" y="580" text-anchor="middle" font-family="Arial" font-size="84" fill="#8d949e">No cockpit photo yet</text></svg>');
+
+/* ---------- storage: everything stays in this browser ---------- */
+const KEY='flowcheck.v2',OLDKEY='flowcheck.v1';
+let S={crafts:{},flows:{},results:{},settings:{theme:'dark',voice:false}};
+const BUILTIN={
+ 'tpl-c152':{craft:()=>({id:'tpl-c152',name:'C152 Checklist',use:'Cessna 152',note:'Use it with the Cessna 152 POH. In an emergency, fly the plane.',freqs:FREQS.map(r=>[...r]),tpl:true,builtin:true,order:0,updated:0}),flows:c152}};
+function seed(){
+ /* the made-up sample template is gone: drop it if untouched, keep it as an ordinary template if it was edited */
+ const gone=S.crafts['tpl-sample'];
+ if(gone?.builtin){
+  const mine=Object.values(S.flows).filter(f=>f.craftId==='tpl-sample');
+  if(gone.updated||mine.some(f=>f.updated))gone.builtin=false;
+  else{delete S.crafts['tpl-sample'];for(const f of mine)delete S.flows[f.id]}
+ }
+ for(const [id,b] of Object.entries(BUILTIN)){
+  if(!S.crafts[id]||!S.crafts[id].updated)S.crafts[id]=b.craft();
+  if(S.crafts[id].deleted)continue;
+  for(const f of b.flows())if(!S.flows[f.id]||!S.flows[f.id].updated)S.flows[f.id]=f;
+ }
+}
+/* data from the first version grouped flows by aircraft name. Safe to run more than once. */
+function migrate(old){
+ const byName={},all={...old.flows};
+ if(Object.values(all).some(f=>f.aircraft==='Cessna 152'&&f.updated))for(const t of c152()){const id=t.id.replace('t152-','c152-');if(!all[id])all[id]={...t,id,aircraft:'Cessna 152'}}
+ for(const f of Object.values(all)){if(f.deleted)continue;(byName[f.aircraft?.trim()||'Unassigned']||=[]).push(f)}
+ for(const [name,fl] of Object.entries(byName)){
+  if(!fl.some(f=>f.updated||old.results?.[f.id]))continue;
+  const id='m-'+encodeURIComponent(name),c152Craft=name==='Cessna 152';
+  S.crafts[id]||={id,name,note:c152Craft?BUILTIN['tpl-c152'].craft().note:'',freqs:c152Craft?FREQS.map(r=>[...r]):[],updated:Date.now()};
+  for(const {aircraft,craftId,...f} of fl){
+   const nid=f.id+'-m',have=S.flows[nid];
+   if(!have||(f.updated||0)>(have.updated||0))S.flows[nid]={...f,id:nid,craftId:id,updated:f.updated||1};
+   const r=old.results?.[f.id];
+   if(r)S.results[nid]=[...new Map([...r,...(S.results[nid]||[])].map(x=>[x.at,x])).values()].sort((a,b)=>a.at-b.at).slice(-100);
+  }
+ }
+ if(old.settings)S.settings=old.settings;
+}
+/* the claude.ai demo used to sync to its database: copy that into this browser once */
+async function importCloud(){
+ if(!window.claude?.use||S.cloudDone)return;
+ const [db,user]=await Promise.all(['db','user'].map(n=>window.claude.use(n).catch(()=>null)));
+ const me=db&&user?await user.id().catch(()=>null):null;
+ if(!me)return;
+ let done=false;
+ db.collection('data/users/'+me).onSnapshot(q=>{
+  if(done||q.metadata?.fromCache)return;done=true;
+  const old={flows:{},results:{}};
+  for(const d of q.docs){const v=JSON.parse(JSON.stringify(d.data()));
+   if(d.id.startsWith('flow_'))old.flows[d.id.slice(5)]=v;else if(d.id.startsWith('res_'))old.results[d.id.slice(4)]=v.list||[];}
+  migrate(old);S.cloudDone=true;persist();
+  if(['home','craft','progress'].includes(view.name))render();
+ },()=>{});
+}
+function load(){
+ try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.crafts)S=j;else{const o=JSON.parse(localStorage.getItem(OLDKEY));if(o&&o.flows)migrate(o)}}catch{}
+ seed();
+}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{toast('This browser is not saving changes')}}
+function saveFlow(f){f.updated=Date.now();S.flows[f.id]=f;persist()}
+function saveCraft(c){c.updated=Date.now();S.crafts[c.id]=c;persist()}
+function saveSettings(){persist()}
+function addResult(fid,r){(S.results[fid]||(S.results[fid]=[])).push(r);S.results[fid]=S.results[fid].slice(-100);persist()}
+const liveCraft=id=>S.crafts[id]&&!S.crafts[id].deleted?S.crafts[id]:null;
+const byOrder=(a,b)=>(a.order??999)-(b.order??999)||a.name.localeCompare(b.name);
+const liveFlows=()=>Object.values(S.flows).filter(f=>!f.deleted&&liveCraft(f.craftId)).sort(byOrder);
+const flowsOf=id=>liveFlows().filter(f=>f.craftId===id);
+const myCrafts=()=>Object.values(S.crafts).filter(c=>!c.deleted&&!c.tpl).sort(byOrder);
+const templates=()=>Object.values(S.crafts).filter(c=>!c.deleted&&c.tpl).sort(byOrder);
+function uniqueName(name,tpl){const used=new Set((tpl?templates():myCrafts()).map(c=>c.name));let n=name,i=2;while(used.has(n))n=`${name} (${i++})`;return n}
+function copyCraft(src,name,tpl){
+ const c={id:uid(),name:uniqueName(name,tpl),note:src?.note||'',freqs:(src?.freqs||[]).map(r=>[...r]),tpl,updated:Date.now()};
+ saveCraft(c);
+ if(src)for(const f of flowsOf(src.id))saveFlow({...JSON.parse(JSON.stringify(f)),id:uid(),craftId:c.id});
+ return c;
+}
+const tombstone=f=>saveFlow({id:f.id,craftId:f.craftId,deleted:true,name:'',photo:f.photo,subflows:[],items:[]});
+function deleteCraft(c){
+ for(const f of flowsOf(c.id)){tombstone(f);delete S.results[f.id]}
+ saveCraft({id:c.id,name:c.name,tpl:c.tpl,builtin:c.builtin,deleted:true});
+}
+function resetBuiltin(id){
+ for(const f of Object.values(S.flows))if(f.craftId===id)delete S.flows[f.id];
+ delete S.crafts[id];seed();persist();
+}
+
+/* ---------- photos ---------- */
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('flowcheck',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+const mem={},urls={};
+async function idbPut(k,b){mem[k]=b;try{const d=await idb();await new Promise((res,rej)=>{const t=d.transaction('p','readwrite');t.objectStore('p').put(b,k);t.oncomplete=res;t.onerror=rej})}catch{toast('Photo kept only until you close the page')}}
+async function idbGet(k){if(mem[k])return mem[k];try{const d=await idb();return await new Promise(res=>{const r=d.transaction('p').objectStore('p').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)})}catch{return null}}
+async function photoUrl(p){
+ if(p.kind==='sample')return SAMPLE_URL;
+ if(p.kind==='c152')return C152_URL;
+ if(p.kind==='none')return NOPHOTO;
+ if(p.kind==='asset')return '/_blob/'+p.id;
+ if(!urls[p.id]){const b=await idbGet(p.id);if(b)urls[p.id]=URL.createObjectURL(b)}
+ return urls[p.id]||'';
+}
+function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{s.remove();rej(new Error('load'))};document.head.append(s)})}
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('image'));i.src=src})}
+function toBlob(c,type='image/jpeg'){return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('blob')),type,.86))}
+function canvasFrom(src,w,h,rot=0){
+ const k=Math.min(1,2200/Math.max(w,h)),W=Math.round(w*k),H=Math.round(h*k),c=document.createElement('canvas'),side=rot%180!==0;
+ c.width=side?H:W;c.height=side?W:H;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
+ x.translate(c.width/2,c.height/2);x.rotate(rot*Math.PI/180);x.drawImage(src,-W/2,-H/2,W,H);return c;
+}
+async function fileToCanvas(file){
+ if(file.type==='application/pdf'){
+  const base='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  await loadScript(base+'pdf.min.js');await loadScript(base+'pdf.worker.min.js');
+  const doc=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,page=await doc.getPage(1);
+  const v0=page.getViewport({scale:1}),v=page.getViewport({scale:2200/Math.max(v0.width,v0.height)}),c=document.createElement('canvas');
+  c.width=v.width;c.height=v.height;await page.render({canvasContext:c.getContext('2d'),viewport:v}).promise;return c;
+ }
+ const u=URL.createObjectURL(file);
+ try{const i=await loadImg(u);return canvasFrom(i,i.naturalWidth,i.naturalHeight)}finally{URL.revokeObjectURL(u)}
+}
+async function storePhoto(c){
+ const b=await toBlob(c);
+ const id='p'+uid();await idbPut(id,b);return {kind:'local',id,w:c.width,h:c.height};
+}
+let onFile=null;
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!onFile)return;toast('Reading file…');try{await onFile(await fileToCanvas(f))}catch{toast('Could not read that file. Try a JPG or PNG.')}};
+function pickFile(cb){onFile=cb;$('#file').click()}
+
+/* ---------- dialogs ---------- */
+function dialog(html,bind,onBack){const d=$('#dlg');d.innerHTML=`<button type="button" class="ib xb" aria-label="Close">${icon('x')}</button>`+html;d.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>d.close());bind?.(d);if(!d.open)d.showModal();
+ d.querySelector('input,textarea,select,button:not(.xb)')?.focus();d.scrollTop=0;
+ d.querySelector('.xb').onclick=()=>{d.close();onBack?.()};guard();
+ /* a tap on the grey area backs out without saving. It must start there too, so the release of a
+    press-and-hold, or a text selection dragged past the edge, does not close the box */
+ const outside=e=>{const r=d.getBoundingClientRect();return e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};
+ let began=false;d.onpointerdown=e=>{began=outside(e)};
+ d.onclick=e=>{if(began&&outside(e)){d.close();onBack?.()}began=false};
+}
+function ask(title,msg,yes,fn){dialog(`<h2>${esc(title)}</h2><p class="dim">${esc(msg)}</p><div class="row"><button class="btn" data-close>Cancel</button><button class="btn danger" id="y">${esc(yes)}</button></div>`,d=>d.querySelector('#y').onclick=()=>{d.close();fn()})}
+
+/* ---------- canvas ---------- */
+let stage=null,T={s:1,x:0,y:0},V=null,locked=false,fitted=false;
+const toScr=(f,it)=>({x:it.x*f.photo.w*T.s+T.x,y:it.y*f.photo.h*T.s+T.y});
+const toImg=(f,p)=>({x:(p.x-T.x)/T.s/f.photo.w,y:(p.y-T.y)/T.s/f.photo.h});
+function fit(){if(!V)return;const r=stage.getBoundingClientRect(),p=V.flow.photo;if(!r.width)return;T.s=Math.min(r.width/p.w,r.height/p.h);T.x=(r.width-p.w*T.s)/2;T.y=(r.height-p.h*T.s)/2;fitted=true;draw()}
+function zoomAt(cx,cy,k){const p=V.flow.photo,r=stage.getBoundingClientRect(),min=Math.min(r.width/p.w,r.height/p.h)*.8;const s=Math.min(Math.max(T.s*k,min),min*12);T.x=cx-(cx-T.x)*s/T.s;T.y=cy-(cy-T.y)*s/T.s;T.s=s;draw()}
+function focusOn(it){const r=stage.getBoundingClientRect(),p=V.flow.photo,fs=Math.min(r.width/p.w,r.height/p.h);T.s=fs*1.9;T.x=r.width/2-it.x*p.w*T.s;T.y=r.height/2-it.y*p.h*T.s;draw()}
+const stepsOf=(f,sub)=>f.items.filter(i=>i.type==='step'&&(!sub||i.sub===sub));
+const numOf=(f,it)=>stepsOf(f,it.sub).filter(i=>!isCheck(i)).indexOf(it)+1;
+const colorOf=(f,sub)=>f.subflows.find(s=>s.id===sub)?.color||COLORS[0];
+const ctrl=(a,b,it)=>({x:(a.x+b.x)/2+(it.bend?.x||0)*V.flow.photo.w*T.s,y:(a.y+b.y)/2+(it.bend?.y||0)*V.flow.photo.h*T.s});
+/* shared by screen and export: project() maps a step to pixels */
+function overlay(f,list,project,control,r,opt){
+ let out='';
+ if(opt.arrows)for(const sub of f.subflows){
+  const st=list.filter(i=>i.sub===sub.id);
+  for(let i=1;i<st.length;i++){
+   const a=project(st[i-1]),b=project(st[i]),c=control(a,b,st[i]),ang=Math.atan2(b.y-c.y,b.x-c.x);
+   const e={x:b.x-Math.cos(ang)*(r+3),y:b.y-Math.sin(ang)*(r+3)},h=r*.6;
+   const d=`M${a.x} ${a.y}Q${c.x} ${c.y} ${e.x} ${e.y}`,head=`M${e.x-h*Math.cos(ang-.6)} ${e.y-h*Math.sin(ang-.6)}L${e.x} ${e.y}L${e.x-h*Math.cos(ang+.6)} ${e.y-h*Math.sin(ang+.6)}`;
+   for(const [col,w,o] of [['#000',r*.42,.5],[sub.color,r*.18,1]])out+=`<path d="${d}${head}" fill="none" stroke="${col}" stroke-opacity="${o}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+ }
+ for(const it of list){
+  const p=project(it),sel=opt.sel===it.id,col=colorOf(f,it.sub);
+  if(sel)out+=`<circle cx="${p.x}" cy="${p.y}" r="${r*1.65}" fill="${col}" fill-opacity=".25" stroke="${col}" stroke-width="1.5"/>`;
+  out+=`<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${col}" stroke="#fff" stroke-width="${r*.14}"/><text x="${p.x}" y="${p.y+r*.36}" text-anchor="middle" font-family="B612,Arial" font-weight="700" font-size="${r}" fill="#08090b">${numOf(f,it)}</text>`;
+  if(opt.labels||sel){const t=it.label+(it.action?'  '+it.action.toUpperCase():''),fs=r*.95,w=t.length*fs*.58+fs*1.4,y=p.y+r*1.9;out+=`<rect x="${p.x-w/2}" y="${y}" width="${w}" height="${fs*2}" rx="${fs}" fill="#16181c" fill-opacity=".92"/><text x="${p.x}" y="${y+fs*1.35}" text-anchor="middle" font-family="-apple-system,Arial" font-size="${fs}" fill="#fff">${esc(t)}</text>`}
+ }
+ return out;
+}
+function draw(){
+ if(!V||!stage?.isConnected)return;
+ const f=V.flow,p=f.photo,m=V.marks();
+ let h=`<image href="${esc(V.url)}" x="${T.x}" y="${T.y}" width="${p.w*T.s}" height="${p.h*T.s}"/>`;
+ h+=overlay(f,m.list,i=>toScr(f,i),ctrl,11,m);
+ if(m.handles)for(const s of f.subflows){const st=m.list.filter(i=>i.sub===s.id);for(let i=1;i<st.length;i++){if(st[i].id!==m.sel)continue;const a=toScr(f,st[i-1]),b=toScr(f,st[i]),c=ctrl(a,b,st[i]);h+=`<circle cx="${(a.x+b.x)/4+c.x/2}" cy="${(a.y+b.y)/4+c.y/2}" r="6" fill="#fff" stroke="${s.color}" stroke-width="3"/>`}}
+ if(m.flash)h+=`<circle cx="${toScr(f,m.flash).x}" cy="${toScr(f,m.flash).y}" r="22" fill="none" stroke="${m.flash.color}" stroke-width="5"/>`;
+ stage.querySelector('svg').innerHTML=h;
+}
+function bindStage(){
+ const P=new Map();let start=null,drag=null,pinch=null,moved=false;
+ const pos=e=>{const r=stage.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+ stage.onpointerdown=e=>{
+  if(e.target.closest('.tools'))return;
+  stage.setPointerCapture(e.pointerId);const p=pos(e);P.set(e.pointerId,p);
+  if(P.size===1){start=p;moved=false;drag=V.grab?.(p)||null}
+  else{drag=null;moved=true;const [a,b]=[...P.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),m:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}}}
+ };
+ stage.onpointermove=e=>{
+  if(!P.has(e.pointerId))return;const prev=P.get(e.pointerId),p=pos(e);P.set(e.pointerId,p);
+  if(P.size===2&&pinch){if(locked)return;const [a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};T.x+=m.x-pinch.m.x;T.y+=m.y-pinch.m.y;zoomAt(m.x,m.y,d/(pinch.d||d));pinch={d,m};return}
+  if(!moved&&Math.hypot(p.x-start.x,p.y-start.y)<8)return;
+  if(!moved){moved=true;drag?.begin()}
+  if(drag)drag.move(p);else if(!locked){T.x+=p.x-prev.x;T.y+=p.y-prev.y}
+  draw();
+ };
+ const up=e=>{
+  if(!P.has(e.pointerId))return;const p=pos(e);P.delete(e.pointerId);
+  if(P.size===0){if(e.type==='pointerup'){if(!moved)V.tap(p);else drag?.end()}drag=null;pinch=null}
+ };
+ stage.onpointerup=up;stage.onpointercancel=up;
+ stage.onwheel=e=>{e.preventDefault();if(!locked){const p=pos(e);zoomAt(p.x,p.y,e.deltaY<0?1.15:.87)}};
+}
+
+/* ---------- icons ---------- */
+const IC={book:'<path d="M4 5h6a2 2 0 012 2v12a2 2 0 00-2-2H4zM20 5h-6a2 2 0 00-2 2v12a2 2 0 012-2h6z"/>',list:'<path d="M10 6h10M10 12h10M10 18h10M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>',import:'<path d="M12 4v11M8 11l4 4 4-4M5 13v6h14v-6"/>',back:'<path d="M15 5l-7 7 7 7"/>',plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',share:'<path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
+ fit:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',unlock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-2"/>',
+ tag:'<path d="M4 6h16M4 12h10M4 18h13"/>',play:'<path d="M8 5l11 7-11 7z" fill="currentColor"/>',quiz:'<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 114 2c-1.1.7-1.6 1.2-1.6 2.2M12 17h.01"/>',find:'<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
+ slides:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>',up:'<path d="M6 14l6-6 6 6"/>',down:'<path d="M6 10l6 6 6-6"/>',next:'<path d="M9 5l7 7-7 7"/>',undo:'<path d="M9 7L4 12l5 5M4 12h11a5 5 0 010 10"/>',edit:'<path d="M4 20l4-1L19 8l-3-3L5 16z"/>',
+ sound:'<path d="M5 9v6h3l5 4V5L8 9zM16 9a4 4 0 010 6"/>',mute:'<path d="M5 9v6h3l5 4V5L8 9zM16 10l5 5M21 10l-5 5"/>',chart:'<path d="M5 20v-7M12 20V5M19 20v-10"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>',moon:'<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.500 10.500z"/>',
+ check:'<path d="M5 12l5 5 9-10"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',slow:'<circle cx="12" cy="13" r="7.500"/><path d="M12 9.500V13l2.500 2M9 2.500h6"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V4h12"/>',rotate:'<path d="M20 12a8 8 0 11-3-6.200M20 4v5h-5"/>',image:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 17l5-5 4 4 3-3 4 4"/>'};
+const icon=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const ib=(id,n,label,cls='')=>`<button class="ib ${cls}" id="${id}" aria-label="${label}">${icon(n)}</button>`;
+
+/* ---------- aircraft and phases ---------- */
+const PHASES=['Preflight','Start','Taxi','Takeoff','Climb','Cruise','Descent','Approach','Landing','Shutdown','Emergency','Other'];
+/* the aircraft shapes come from the Lucide icon set (ISC licence) */
+const PHIC={
+ Preflight:'<rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2M9 13l2 2 4-4"/>',
+ Start:'<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v3"/>',
+ Taxi:'<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 000-6H9a3 3 0 010-6h6.500"/>',
+ Takeoff:'<path d="M2 22h20M6.360 17.400L4 17l-2-4 1.100-.55a2 2 0 011.800 0l.170.1a2 2 0 001.800 0L8 12 5 6l.900-.450a2 2 0 012.090.200l4.020 3a2 2 0 002.100.200l4.190-2.060a2.410 2.410 0 011.730-.170L21 7a1.400 1.400 0 01.870 1.990l-.380.760c-.230.460-.600.840-1.070 1.080L7.580 17.200a2 2 0 01-1.220.180z"/>',
+ Climb:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+ Cruise:'<path d="M17.800 19.200L16 11l3.500-3.500C21 6 21.500 4 21 3c-1-.500-3 0-4.500 1.500L13 8 4.800 6.200c-.500-.100-.900.100-1.100.500l-.300.500c-.200.500-.100 1 .300 1.300L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.500 5.300c.300.400.800.500 1.300.300l.500-.200c.400-.300.600-.700.500-1.200z"/>',
+ Descent:'<path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/>',
+ Approach:'<path d="M3 21L9 3M21 21L15 3M12 5v2M12 11v2.500M12 17.500V21"/>',
+ Landing:'<path d="M2 22h20M3.770 10.770L2 9l2-4.500 1.100.550c.550.280.900.840.900 1.450s.350 1.170.900 1.450L8 8.500l3-6 1.050.530a2 2 0 011.090 1.520l.720 5.400a2 2 0 001.090 1.520l4.400 2.200c.420.220.780.550 1.010.960l.600 1.030c.490.880-.060 1.980-1.060 2.100l-1.180.150c-.470.060-.950-.020-1.370-.240L4.290 11.150a2 2 0 01-.520-.380z"/>',
+ Shutdown:'<path d="M12 3v9M7 6.500a8 8 0 1010 0"/>',
+ Emergency:'<path d="M12 4l9 16H3zM12 10v4M12 17.200h.010"/>',
+ Other:'<path d="M9 7h11M9 12h11M9 17h11M4.500 7h.010M4.500 12h.010M4.500 17h.010"/>'};
+const phIcon=p=>`<svg class="i ph${p==='Emergency'?' red':''}" viewBox="0 0 24 24" aria-hidden="true">${PHIC[p]}</svg>`;
+const craftOf=f=>S.crafts[f.craftId]?.name||'Unassigned';
+const phaseOf=f=>PHASES.includes(f.phase)?f.phase:'Other';
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+async function paint(){for(const i of document.querySelectorAll('img[data-ph]')){const f=S.flows[i.dataset.ph];if(f){const u=await photoUrl(f.photo);if(u)i.src=u}}}
+
+/* ---------- views ---------- */
+let view={name:'home'};
+function go(name,extra={}){window.speechSynthesis?.cancel();clearInterval(go.timer);clearInterval(go.clock);$('#dlg').close();view={name,...extra};fitted=false;render()}
+function theme(){document.documentElement.dataset.theme=S.settings.theme}
+/* each page remembers how far down it was; the page underneath is kept to show while swiping back */
+const DEPTH={home:0,fly:0,craft:1,progress:1,flyrun:1,flow:2,flyedit:2,run:3},memo={},under=[];
+let shown=null;
+const pageScroller=()=>$('#app #cl')||$('#app .sheet .body')||$('#app .scroll');
+function snapshotPage(){
+ const sc=pageScroller(),y=sc?.scrollTop||0;sc?.setAttribute('data-sc','');
+ const node=$('#app').cloneNode(true);sc?.removeAttribute('data-sc');
+ const sel=$('#app').querySelectorAll('select');node.querySelectorAll('select').forEach((x,i)=>x.value=sel[i].value);
+ node.id='under';node.removeAttribute('class');node.removeAttribute('style');
+ node.querySelectorAll('[id]').forEach(e=>{if(e.id==='stage')e.classList.add('stage');e.removeAttribute('id')});
+ return {node,y};
+}
+function render(){
+ const key=[view.name,view.craft||view.fid||''].join(':'),depth=DEPTH[view.name];
+ if(shown){
+  memo[shown.key]={y:pageScroller()?.scrollTop||0,open:shown.view.open};
+  if(depth>shown.depth){under[shown.depth]=snapshotPage();under.length=shown.depth+1;delete memo[key]}
+ }
+ const past=memo[key];
+ if(view.name==='flow'&&view.open===undefined&&past?.open)view.open=true;
+ draw_page();
+ shown={key,depth:DEPTH[view.name],view};
+ if(past&&view.name!=='flyrun'){const sc=pageScroller();if(sc)sc.scrollTop=past.y}
+}
+function draw_page(){
+ theme();
+ if(view.fid&&(!S.flows[view.fid]||S.flows[view.fid].deleted))view={name:'home'};
+ ({home,craft,flow:editor,run,progress,fly,flyrun,flyedit})[view.name]();
+ if(view.name!=='flyrun')wake(false);
+ guard();
+}
+const row=(c,sub)=>`<button class="item" data-c="${esc(c.id)}"><span class="grow"><b>${esc(c.name)}</b><span class="dim small">${sub}</span></span>${icon('next')}</button>`;
+
+function home(){
+ V=null;const mine=myCrafts(),tpls=templates(),dark=S.settings.theme==='dark';
+ $('#app').innerHTML=`<div class="nav"><span class="grow"></span>${ib('prog','chart','Progress')}${ib('th',dark?'sun':'moon',dark?'Use light theme':'Use dark theme')}${ib('new','plus','New aircraft')}</div>
+ <div class="scroll"><div class="page"><h1 class="title">Aircraft</h1><p class="lead">Your flows, on your own panel.</p>
+ ${mine.map(c=>{const fl=flowsOf(c.id),ph=fl.find(f=>f.photo.kind!=='none');return ph?`<button class="craft" data-c="${esc(c.id)}"><img data-ph="${esc(ph.id)}" alt=""><span><span style="flex:1;padding:0;display:block"><b>${esc(c.name)}</b><span class="dim small" style="padding:0">${plural(fl.length,'flow')}</span></span>${icon('next')}</span></button>`:row(c,plural(fl.length,'flow'))}).join('')||'<p class="dim">No aircraft yet. Start from a template below, make your own, or import a file another student sent you.</p>'}
+ <div class="row" style="margin:12px 0 28px"><button class="btn pri" id="new2">${icon('plus')}New aircraft</button><button class="btn" id="imp">${icon('import')}Import</button></div>
+ <h2 class="sech">Templates</h2>
+ ${tpls.map(c=>row(c,plural(flowsOf(c.id).length,'flow'))).join('')||'<p class="dim small">No templates.</p>'}
+ <button class="link" id="newtpl">${icon('plus')}New template</button>
+ ${Object.keys(BUILTIN).some(id=>S.crafts[id]?.deleted)?'<button class="link" id="restore" style="margin-left:16px">Restore built-in template</button>':''}
+ <h2 class="sech" style="margin-top:28px">Your data</h2>
+ <p class="dim small">Saved only in this browser, on this device. There are no accounts. Back up now and then, because clearing browser data erases it.</p>
+ <div class="row"><button class="btn" id="backup">${icon('share')}Back up everything</button></div>
+ <p class="dim small" style="margin-top:28px">Check any checklist here against your approved one before relying on it.</p></div></div>${tabs('home')}`;
+ bindTabs();paint();
+ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>go('craft',{craft:b.dataset.c}));
+ $('#new').onclick=$('#new2').onclick=()=>newCraft(false);
+ $('#newtpl').onclick=()=>newCraft(true);
+ $('#imp').onclick=()=>$('#impfile').click();
+ $('#backup').onclick=()=>{const edited=c=>!c.builtin||c.updated||Object.values(S.flows).some(f=>f.craftId===c.id&&f.updated);shareDialog([...myCrafts(),...templates().filter(edited)],true)};
+ $('#prog').onclick=()=>go('progress');
+ $('#th').onclick=()=>{S.settings.theme=dark?'light':'dark';saveSettings();render()};
+ if($('#restore'))$('#restore').onclick=()=>{for(const id in BUILTIN)if(S.crafts[id]?.deleted)resetBuiltin(id);render()};
+}
+function craft(){
+ V=null;const c=liveCraft(view.craft);
+ if(!c){view={name:'home'};return home()}
+ const fl=flowsOf(c.id);
+ $('#app').innerHTML=`<div class="nav">${ib('back','back','Back')}<span class="grow"></span>${ib('send','share','Share')}${ib('cedit','edit','Edit '+(c.tpl?'template':'aircraft'))}${ib('new','plus','New flow')}</div>
+ <div class="scroll"><div class="page"><h1 class="title">${esc(c.name)}</h1><p class="lead">${c.tpl?'Template. ':''}${plural(fl.length,'flow')}${fl.length?', in order of flight':''}.</p>
+ ${c.tpl?`<button class="btn pri" id="use" style="width:100%;margin-bottom:12px">Use this template</button><p class="dim small" style="margin:0 0 22px">This makes your own copy. Edits made here change the template itself.</p>`:''}
+ ${fl.some(f=>(f.photo.kind==='none'||f.photo.kind==='c152')&&!isExt(f))?`<button class="btn" id="addph" style="width:100%;margin-bottom:22px">${icon('image')}${fl.some(f=>f.photo.kind==='c152')?'Use your own cockpit photo':'Add cockpit photo'}</button>`:''}
+ ${c.id==='tpl-c152'&&window.claude?`<button class="btn" id="sendlay" style="width:100%;margin-bottom:22px">${icon('share')}Send this layout to Claude</button>`:''}
+ ${PHASES.map(p=>{const l=fl.filter(f=>phaseOf(f)===p);return l.length?`<section class="phase"><h3>${phIcon(p)}${p}</h3>${l.map(f=>{const r=(S.results[f.id]||[]).filter(x=>x.mode==='quiz'||x.mode==='find'||x.mode==='recall').slice(-1)[0];const done=isExt(f)&&checkedAt(f);return `<button class="item" data-f="${esc(f.id)}"><span class="grow"><b>${esc(f.name)}</b><span class="dim small">${isExt(f)?(done?`<span style="color:var(--good)">Checked at ${done}</span>`:'Walk-around, '+plural(stepsOf(f).length,'check')):plural(stepsOf(f).length,'step')+(r?`, last score ${Math.round(r.score/r.total*100)}%`:'')}</span></span>${f.memory?'<span class="tag">Memory</span>':''}${done?`<span style="color:var(--good)">${icon('check')}</span>`:icon('next')}</button>`}).join('')}</section>`:''}).join('')||`<button class="btn" id="first" style="width:100%;margin-bottom:22px">${icon('plus')}Add the first flow</button>`}
+ ${c.freqs.length?`<div class="panel"><h3>Radio frequencies</h3>${c.freqs.map(([n,v])=>`<div class="log"><span class="grow">${esc(n)}</span><span class="t">${esc(v)}</span></div>`).join('')}</div>`:''}
+ ${c.note?`<p class="dim small">${esc(c.note)}</p>`:''}
+ </div></div>`;
+ const swap=()=>pickFile(async cv=>{const photo=await storePhoto(cv);for(const f of flowsOf(c.id)){if(isExt(f)||(f.photo.kind!=='none'&&f.photo.kind!=='c152'))continue;
+  if(f.photo.kind==='c152')for(const i of f.items){delete i.x;delete i.y;delete i.bend}
+  f.photo={...photo};saveFlow(f)}render();toast('Open a flow and choose Place steps')});
+ if($('#addph'))$('#addph').onclick=()=>fl.some(f=>f.photo.kind==='c152')?ask('Use your own photo?','The controls are placed on the drawing, so you would place them again on your photo.','Choose photo',swap):swap();
+ if($('#sendlay'))$('#sendlay').onclick=sendLayout;
+ if($('#use'))$('#use').onclick=()=>{const n=copyCraft(c,c.use||c.name,false);go('craft',{craft:n.id});toast('Added to your aircraft')};
+ document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>go('flow',{fid:b.dataset.f}));
+ $('#back').onclick=()=>go('home');
+ $('#send').onclick=()=>shareDialog([c]);
+ $('#cedit').onclick=()=>craftDialog(c);
+ $('#new').onclick=()=>newFlow(c.id);
+ if($('#first'))$('#first').onclick=()=>newFlow(c.id);
+}
+function newCraft(tpl){
+ const from=templates();
+ dialog(`<form id="sf"><h2>New ${tpl?'template':'aircraft'}</h2><label for="n">Name</label><input id="n" placeholder="${tpl?'Club PA-28 checklist':'Cessna 172SP'}" maxlength="60" autocomplete="off">
+ <label for="from">Start from</label><select id="from"><option value="">Blank</option>${from.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select>
+ <div class="row"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Create</button></div></form>`,d=>{
+  d.querySelector('#sf').onsubmit=e=>{e.preventDefault();const src=liveCraft(d.querySelector('#from').value),name=d.querySelector('#n').value.trim();
+   const c=copyCraft(src,name||src?.use||src?.name||(tpl?'New template':'New aircraft'),tpl);go('craft',{craft:c.id})};
+ });
+}
+const frow=([n,v])=>`<div class="frow"><input value="${esc(n)}" placeholder="Airfield" aria-label="Airfield" maxlength="40"><input value="${esc(v)}" placeholder="TWR 122.40" aria-label="Frequencies" maxlength="80"><button type="button" class="ib" aria-label="Remove">${icon('x')}</button></div>`;
+const freqFields=c=>`<div id="fr">${c.freqs.map(frow).join('')}</div><button type="button" class="link" id="addf">${icon('plus')}Add frequency</button>`;
+function bindFreqs(d){
+ const wire=()=>d.querySelectorAll('.frow button').forEach(b=>b.onclick=()=>b.parentNode.remove());wire();
+ d.querySelector('#addf').onclick=()=>{const box=d.querySelector('#fr');box.insertAdjacentHTML('beforeend',frow(['','']));wire();box.lastElementChild.querySelector('input').focus()};
+}
+const readFreqs=d=>[...d.querySelectorAll('.frow')].map(r=>[...r.querySelectorAll('input')].map(i=>i.value.trim())).filter(r=>r[0]||r[1]);
+/* one frequency; i is past the end for a new one */
+function freqDialog(c,i){
+ const [n,v]=c.freqs[i]||['',''];
+ dialog(`<form id="sf"><h2>${c.freqs[i]?'Edit':'New'} frequency</h2><label for="fn">Airfield</label><input id="fn" value="${esc(n)}" placeholder="Weston" maxlength="40" autocomplete="off"><label for="fv">Frequencies</label><input id="fv" value="${esc(v)}" placeholder="TWR 122.40" maxlength="80" autocomplete="off"><div class="row"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save</button></div></form>`,d=>{
+  d.querySelector('#sf').onsubmit=e=>{e.preventDefault();const row=['#fn','#fv'].map(q=>d.querySelector(q).value.trim());
+   if(row[0]||row[1]){c.freqs[i]=row;saveCraft(c)}d.close();keep()};
+ });
+}
+function craftDialog(c){
+ const kind=c.tpl?'template':'aircraft';
+
+ dialog(`<form id="sf"><h2>Edit ${kind}</h2><label for="n">Name</label><input id="n" value="${esc(c.name)}" maxlength="60" autocomplete="off">
+ <label>Radio frequencies</label>${freqFields(c)}
+ <label for="note">Note</label><textarea id="note" rows="3" maxlength="500">${esc(c.note||'')}</textarea>
+ <div class="row"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save</button></div></form>
+ <div class="menu" style="margin-top:18px"><button id="astpl">${icon('copy')}${c.tpl?'Duplicate template':'Save as template'}</button>${c.tpl?'':`<button id="dup">${icon('copy')}Duplicate aircraft</button>`}${c.builtin?`<button id="reset">${icon('undo')}Reset to original</button>`:''}<button class="danger" id="del">${icon('trash')}Delete ${kind}</button></div>`,d=>{
+  const q=s=>d.querySelector(s);bindFreqs(d);
+  q('#sf').onsubmit=e=>{e.preventDefault();c.name=q('#n').value.trim()||c.name;c.note=q('#note').value.trim();
+   c.freqs=readFreqs(d);saveCraft(c);d.close();render()};
+  q('#astpl').onclick=()=>{const n=copyCraft(c,c.name,true);go('craft',{craft:n.id});toast('Template saved')};
+  if(q('#dup'))q('#dup').onclick=()=>{const n=copyCraft(c,c.name,false);go('craft',{craft:n.id})};
+  if(q('#reset'))q('#reset').onclick=()=>ask('Reset this template?','It goes back to the original. Your changes to the template are lost. Aircraft you made from it are not affected.','Reset',()=>{resetBuiltin(c.id);render()});
+  q('#del').onclick=()=>ask(`Delete this ${kind}?`,`“${c.name}” and all its flows will be removed from this device. This can’t be undone${c.builtin?', but you can restore the original built-in template':''}.`,'Delete',()=>{deleteCraft(c);go(view.name==='fly'?'fly':'home')});
+ });
+}
+const phaseSelect=v=>`<label for="ph">Phase of flight</label><select id="ph">${PHASES.map(p=>`<option ${p===v?'selected':''}>${p}</option>`).join('')}</select>`;
+function newFlow(cid){
+ const withPhoto=flowsOf(cid).find(f=>f.photo.kind!=='none');
+ dialog(`<form id="sf"><h2>New flow</h2><label for="n">Flow name</label><input id="n" required placeholder="Before start" maxlength="60" autocomplete="off">${phaseSelect('Start')}
+ <label for="pic">Photo</label><select id="pic">${withPhoto?'<option value="same">Same photo as other flows</option>':''}<option value="none">No photo for now</option><option value="new">Choose a photo or PDF</option></select>
+ <div class="row"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Create</button></div></form>`,d=>{
+  d.querySelector('#sf').onsubmit=e=>{e.preventDefault();
+   const make=photo=>{const id=uid();saveFlow({id,craftId:cid,name:d.querySelector('#n').value.trim()||'New flow',phase:d.querySelector('#ph').value,photo,subflows:[{id:'a',name:'Checklist',color:COLORS[0]}],items:[]});go('flow',{fid:id,adding:true})};
+   const pic=d.querySelector('#pic').value;
+   if(pic==='new')pickFile(async c=>make(await storePhoto(c)));else make(pic==='same'?{...withPhoto.photo}:{kind:'none',w:1600,h:1100})};
+ });
+}
+
+/* demo only: leaves the edited C152 template in the demo's database, so it can be built into the app */
+async function sendLayout(){
+ try{
+  const [db,user]=await Promise.all(['db','user'].map(n=>window.claude.use(n))),me=await user.id();
+  const c=S.crafts['tpl-c152'],flows=flowsOf(c.id).map(({id,name,phase,ext,memory,order,pos,photo,subflows,items})=>({id,name,phase,ext,memory,order,pos,photo:photo.kind,subflows,items}));
+  await db.collection('data/users/'+me).doc('layout_c152').set({at:Date.now(),json:JSON.stringify({craft:{name:c.name,note:c.note,freqs:c.freqs},flows})});
+  toast('Layout sent. Tell Claude it is ready.');
+ }catch{toast('Could not send it. Try again, or use the share icon.')}
+}
+
+/* ---------- sharing: one .json file, photos included ---------- */
+async function photoBlob(p){
+ if(p.kind==='local'){const b=await idbGet(p.id);if(!b)throw new Error('missing');return b}
+ try{const r=await fetch('/_blob/'+p.id);if(!r.ok)throw new Error('http');return await r.blob()}
+ catch{const i=await loadImg('/_blob/'+p.id);return toBlob(canvasFrom(i,i.naturalWidth,i.naturalHeight))}
+}
+const dataUrl=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+async function buildPack(list,backup){
+ const photos={},pack={app:'flowcheck',version:1,aircraft:[]};let missing=0;
+ for(const c of list){
+  const flows=[];
+  for(const f of flowsOf(c.id)){
+   let photo={...f.photo};
+   if(photo.kind==='local'||photo.kind==='asset'){
+    try{if(!photos[photo.id])photos[photo.id]=await dataUrl(await photoBlob(photo));photo={kind:'file',ref:photo.id,w:photo.w,h:photo.h}}
+    catch{missing++;photo={kind:'none',w:photo.w,h:photo.h}}
+   }
+   flows.push({name:f.name,phase:f.phase,memory:!!f.memory,ext:isExt(f),order:f.order,pos:f.pos,photo,subflows:f.subflows,items:f.items,...(backup&&S.results[f.id]?{results:S.results[f.id]}:{})});
+  }
+  pack.aircraft.push({name:c.name,note:c.note,freqs:c.freqs,template:!!c.tpl,flows});
+ }
+ pack.photos=photos;
+ return {blob:new Blob([JSON.stringify(pack)],{type:'application/json'}),missing};
+}
+async function saveFile(blob,filename){
+ if(window.claude?.use){const dl=await window.claude.use('downloads').catch(()=>null);if(!dl)return toast('Saving files is not available in this view');
+  try{await dl.save({filename,data:blob})}catch{toast('The file was not saved')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+async function shareDialog(list,backup){
+ if(!list.length)return toast('Nothing to back up yet');
+ const base=backup?'flowcheck-backup-'+new Date().toISOString().slice(0,10):(list[0].name.replace(/[^\w -]+/g,'').trim()||'aircraft');
+ const {blob,missing}=await buildPack(list,backup),name=base+'.flowcheck.json';
+ let file=null;try{const f=new File([blob],name,{type:blob.type});if(navigator.canShare?.({files:[f]}))file=f}catch{}
+ dialog(`<h2>${backup?'Back up':'Share'}</h2><p class="dim small">${backup?'All your aircraft, templates you changed, photos and scores':'This '+(list[0].tpl?'template':'aircraft')+', its flows, frequencies and photos'}, as one file (${blob.size<1048576?Math.ceil(blob.size/1024)+' KB':(blob.size/1048576).toFixed(1)+' MB'}). ${backup?'Use Import to load it.':'Whoever gets it opens Flowcheck and chooses Import.'}${missing?' Some photos could not be read and are left out.':''}</p>
+ <div class="row">${file?'<button class="btn pri" id="sh">Send</button>':''}<button class="btn ${file?'':'pri'}" id="sv">Save file</button></div><div class="row"><button class="btn" data-close>Close</button></div>`,d=>{
+  if(file)d.querySelector('#sh').onclick=()=>navigator.share({files:[file],title:base}).catch(e=>{if(e.name!=='AbortError')toast('Could not send it. Use Save file.')});
+  d.querySelector('#sv').onclick=()=>saveFile(blob,name);
+ });
+}
+/* an imported file comes from someone else: rebuild every field, trust nothing */
+function readPack(j){
+ if(j?.app!=='flowcheck'||!Array.isArray(j.aircraft))throw new Error('format');
+ const str=(v,n)=>String(v??'').slice(0,n),arr=(v,n)=>Array.isArray(v)?v.slice(0,n):[],unit=v=>Math.min(1,Math.max(0,+v||0));
+ const size=v=>Math.min(10000,Math.max(1,Math.round(+v)||1000)),colour=v=>/^#[0-9a-f]{6}$/i.test(v)?v:COLORS[0];
+ return arr(j.aircraft,50).map(a=>({name:str(a.name,60)||'Imported aircraft',note:str(a.note,500),template:!!a.template,
+  freqs:arr(a.freqs,60).map(r=>[str(r?.[0],40),str(r?.[1],80)]),
+  flows:arr(a.flows,200).map(f=>{
+   const ids=new Map(),subflows=arr(f.subflows,12).map(s=>{const id=uid();ids.set(s.id,id);return {id,name:str(s.name,60),color:colour(s.color)}});
+   if(!subflows.length)subflows.push({id:uid(),name:'Checklist',color:COLORS[0]});
+   const items=arr(f.items,500).map(i=>{
+    const base={id:uid(),sub:ids.get(i.sub)||subflows[0].id,label:str(i.label,200)};
+    if(i.type==='divider')return {...base,type:'divider'};
+    const s={...base,type:'step',action:str(i.action,200)};
+    if(typeof i.chk==='boolean')s.chk=i.chk;
+    if(Number.isFinite(i.x)&&Number.isFinite(i.y)){s.x=unit(i.x);s.y=unit(i.y);if(i.bend)s.bend={x:Math.max(-1,Math.min(1,+i.bend.x||0)),y:Math.max(-1,Math.min(1,+i.bend.y||0))}}
+    return s});
+   const p=f.photo||{},data=p.kind==='file'?j.photos?.[p.ref]:null;
+   const good=typeof data==='string'&&/^data:image\/(jpeg|png);base64,[a-z0-9+/=]+$/i.test(data);
+   const results=arr(f.results,100).filter(r=>NAMES[r?.mode]&&r.total>0).map(r=>({mode:r.mode,score:+r.score||0,total:+r.total,ms:+r.ms||0,at:+r.at||0}));
+   return {name:str(f.name,60)||'Flow',phase:PHASES.includes(f.phase)?f.phase:'Other',memory:!!f.memory,...(typeof f.ext==='boolean'?{ext:f.ext}:{}),...(Number.isFinite(f.pos)?{pos:f.pos}:{}),order:Number.isFinite(f.order)?f.order:undefined,subflows,items,results,
+    photo:p.kind==='sample'||p.kind==='c152'?{kind:p.kind,w:1600,h:1100}:good?{kind:'file',ref:String(p.ref),data,w:size(p.w),h:size(p.h)}:{kind:'none',w:1600,h:1100}};
+  })}));
+}
+async function importPack(list){
+ const saved={};let last;
+ for(const a of list){
+  const c={id:uid(),name:uniqueName(a.name,a.template),note:a.note,freqs:a.freqs,tpl:a.template};saveCraft(c);last=c;
+  for(const {results,...f} of a.flows){
+   if(f.photo.kind==='file'){const {ref,data,w,h}=f.photo;if(!saved[ref]){const id='p'+uid();await idbPut(id,await(await fetch(data)).blob());saved[ref]=id}f.photo={kind:'local',id:saved[ref],w,h}}
+   const id=uid();saveFlow({...f,id,craftId:c.id});if(results.length)S.results[id]=results;
+  }
+ }
+ persist();return last;
+}
+$('#impfile').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ let list;try{if(file.size>60e6)throw new Error('size');list=readPack(JSON.parse(await file.text()))}catch{return toast('That is not a Flowcheck file')}
+ if(!list.length)return toast('That file is empty');
+ const n=list.reduce((t,a)=>t+a.flows.length,0);
+ dialog(`<h2>Import</h2><p class="dim small">Adds these alongside what you have. Nothing is replaced. Check shared checklists against your approved one before relying on them.</p>${list.map(a=>`<div class="log"><span class="grow">${esc(a.name)}</span><span class="t">${a.template?'template, ':''}${plural(a.flows.length,'flow')}</span></div>`).join('')}<div class="row"><button class="btn" data-close>Cancel</button><button class="btn pri" id="ok">Import ${plural(n,'flow')}</button></div>`,d=>d.querySelector('#ok').onclick=async()=>{d.close();try{const c=await importPack(list);list.length===1?go('craft',{craft:c.id}):go('home');toast('Imported')}catch{toast('Import failed')}});
+};
+
+const undo=[];
+function snapshot(f){undo.push({id:f.id,s:JSON.stringify(f)});if(undo.length>40)undo.shift()}
+async function editor(){
+ const f=S.flows[view.fid];
+ if(!f.subflows.some(s=>s.id===view.sub)&&view.sub!=='all')view.sub=f.subflows.length>1?'all':f.subflows[0].id;
+ const sub=view.sub==='all'?null:view.sub,adding=view.adding??stepsOf(f).length===0,n=stepsOf(f,sub).length;
+ view.adding=adding;
+ if(f.photo.kind==='none'||isExt(f))return checklist(f,sub);
+ const unplaced=stepsOf(f,sub).filter(i=>!placed(i)&&!isCheck(i)&&!view.skipped?.includes(i.id)),next=view.placing?unplaced[0]:null;
+ $('#app').innerHTML=`<div class="nav">${ib('back','back','Back')}<div class="grow"><h2>${esc(f.name)}</h2><div class="sub">${esc(craftOf(f))}, ${phaseOf(f).toLowerCase()}</div></div>${ib('exp','share','Export')}${ib('menu','more','Flow options')}</div>
+ <div class="chips">${f.subflows.length>1?`<button data-s="all" class="${sub?'':'on'}">All</button>`:''}${f.subflows.map(s=>`<button data-s="${esc(s.id)}" class="${sub===s.id?'on':''}"><span class="dot" style="background:${esc(s.color)}"></span>${esc(s.name)}</button>`).join('')}<button id="addsub" aria-label="New subflow">${icon('plus')}</button>${panelChip(f)}</div>
+ <div class="main"><div class="view"><div id="stage"><svg></svg>${next?`<div class="hint" style="pointer-events:auto;white-space:normal;width:max-content;max-width:92%">Tap where <b>${esc(next.label)}</b> is <button class="link" id="skipp" style="color:#ff6cc4;padding:0 0 0 10px">Skip</button></div>`:adding?'<div class="hint">Tap the photo to place step '+(n+1)+'</div>':''}<div class="tools">
+   <button id="lbl" aria-label="Show labels" class="${view.labels?'on':''}">${icon('tag')}</button><button id="lock" aria-label="Lock view" class="${locked?'on':''}">${icon(locked?'lock':'unlock')}</button><button id="zi" aria-label="Zoom in">${icon('plus')}</button><button id="zo" aria-label="Zoom out">${icon('minus')}</button><button id="fit" aria-label="Fit photo">${icon('fit')}</button></div></div></div>
+  <div class="sheet ${view.open?'open':''}">
+   <div class="grab"><button class="link" id="toggle">${icon(view.open?'down':'up')}<b>${plural(n,'step')}</b></button><span style="display:flex;gap:14px">${undo.some(u=>u.id===f.id)?`<button class="link" id="undo">${icon('undo')}Undo</button>`:''}<button class="link" id="add">${icon(adding?'check':'plus')}${adding?'Done adding':'Add steps'}</button></span></div>
+   <div class="body scroll">${list(f,sub,'',true)}</div>
+   ${stepsOf(f,sub).some(i=>!placed(i)&&!isCheck(i))?`<div style="padding:0 16px"><button class="link" id="place">${icon(view.placing?'check':'find')}${view.placing?'Stop placing':'Place steps on photo'}</button></div>`:''}
+   <div class="dock"><button class="btn pri" data-m="recall">${icon('check')}Recall</button><button class="btn" data-m="practice">${icon('play')}Practice</button><button class="btn" data-m="quiz">${icon('quiz')}Quiz</button><button class="btn" data-m="find">${icon('find')}Find-It</button><button class="btn" data-m="slides">${icon('slides')}Slides</button></div>
+  </div></div>`;
+ stage=$('#stage');
+ const visible=()=>stepsOf(f,sub).filter(placed);
+ V={flow:f,url:'',marks:()=>({list:visible(),arrows:true,handles:!adding,labels:view.labels,sel:view.sel}),
+  grab(p){
+   const st=visible(),hit=st.find(i=>{const q=toScr(f,i);return Math.hypot(q.x-p.x,q.y-p.y)<22});
+   if(hit){const ox=hit.x,oy=hit.y;return {begin:()=>snapshot(f),move:q=>{const n=toImg(f,q);hit.x=Math.min(1,Math.max(0,n.x));hit.y=Math.min(1,Math.max(0,n.y))},end:()=>{view.sel=hit.id;saveFlow(f);follow(f,hit,ox,oy);share(f,hit);render()}}}
+   if(!adding)for(const s of f.subflows){const a=st.filter(i=>i.sub===s.id);for(let k=1;k<a.length;k++){
+    if(a[k].id!==view.sel)continue;
+    const A=toScr(f,a[k-1]),B=toScr(f,a[k]),c=ctrl(A,B,a[k]),h={x:(A.x+B.x)/4+c.x/2,y:(A.y+B.y)/4+c.y/2};
+    if(Math.hypot(h.x-p.x,h.y-p.y)<18){const it=a[k];return {begin:()=>snapshot(f),move:q=>{const A=toScr(f,a[k-1]),B=toScr(f,it);it.bend={x:(q.x-(A.x+B.x)/2)*2/(f.photo.w*T.s),y:(q.y-(A.y+B.y)/2)*2/(f.photo.h*T.s)}},end:()=>{saveFlow(f);render()}}}
+   }}
+   return null;
+  },
+  tap(p){
+   const hit=visible().find(i=>{const q=toScr(f,i);return Math.hypot(q.x-p.x,q.y-p.y)<22});
+   if(hit){view.sel=hit.id;draw();return stepDialog(f,hit)}
+   const q=toImg(f,p),inside=q.x>=0&&q.x<=1&&q.y>=0&&q.y<=1;
+   if(next){if(inside){snapshot(f);next.x=q.x;next.y=q.y;saveFlow(f);share(f,next);keep()}return}
+   if(!adding){view.sel=null;return draw()}
+   if(!inside)return;
+   const it={id:uid(),type:'step',sub:sub||view.last||f.subflows[0].id,label:'',action:'',chk:false,x:q.x,y:q.y};
+   snapshot(f);f.items.push(it);view.sel=it.id;saveFlow(f);render();stepDialog(f,it,false,true);
+  }};
+ bindStage();
+ const me=V;me.url=await photoUrl(f.photo);if(V!==me)return;
+ if(!me.url)toast('This photo is missing. Replace it from Flow options.');
+ requestAnimationFrame(fit);
+ $('#back').onclick=()=>go('craft',{craft:f.craftId});
+ $('#menu').onclick=()=>flowMenu(f);
+ $('#exp').onclick=()=>exportDialog(f,sub);
+ $('#toggle').onclick=()=>{view.open=!view.open;keep()};
+ document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{view.sub=b.dataset.s;view.sel=null;keep()});
+ $('#addsub').onclick=()=>subDialog(f);
+ bindList(f);
+ if($('#place'))$('#place').onclick=()=>{view.placing=!view.placing;view.skipped=[];view.adding=false;view.open=false;keep()};
+ if($('#skipp'))$('#skipp').onclick=()=>{(view.skipped||(view.skipped=[])).push(next.id);keep()};
+ $('#add').onclick=()=>{view.placing=false;view.adding=!adding;if(view.adding)view.open=false;keep()};
+ $('#lbl').onclick=()=>{view.labels=!view.labels;keep()};
+ $('#lock').onclick=()=>{locked=!locked;keep();toast(locked?'View locked':'View unlocked')};
+ const zoom=k=>{const r=stage.getBoundingClientRect();zoomAt(r.width/2,r.height/2,k)};
+ $('#zi').onclick=()=>zoom(1.35);$('#zo').onclick=()=>zoom(.74);$('#fit').onclick=fit;
+ $('#dlg').onclose=()=>{if(view.name==='flow')draw()};
+}
+/* moving a control moves it everywhere it sat: every step on that spot, in every flow with this photo */
+function follow(f,it,ox,oy){
+ for(const g of flowsOf(f.craftId)){if(g.photo.kind!==f.photo.kind||g.photo.id!==f.photo.id)continue;
+  let hit=false;for(const i of g.items)if(i!==it&&i.type==='step'&&i.x!=null&&Math.abs(i.x-ox)<1e-6&&Math.abs(i.y-oy)<1e-6){i.x=it.x;i.y=it.y;hit=true}
+  if(hit)saveFlow(g)}
+}
+/* names the checklists use for one and the same control */
+const SAME=['master switch;master switch (alt)','prime;primer','beacon light;beacon','carburettor heat;carb heat','mixture;engine: mixture','fuel selector valve;fuel shutoff valve;fuel shut off valve','ammeter;engine: ammeter','suction gauge;engine: suction','oil pressure;engine: oil temp & pressure','altitude;altimeter','radio;radios','cabin heat/air;cabin heat/air vents'].map(g=>g.split(';'));
+const control=label=>{const l=label.trim().toLowerCase();return SAME.find(g=>g.includes(l))?.[0]||l};
+/* mapping a control maps it in every flow of this aircraft that shows the same photo */
+function share(f,it){
+ const name=control(it.label);if(!name)return;
+ for(const g of flowsOf(f.craftId)){if(isExt(g)||g.photo.kind!==f.photo.kind||g.photo.id!==f.photo.id)continue;
+  let hit=false;for(const i of g.items)if(i!==it&&i.type==='step'&&!isCheck(i)&&(i.x!==it.x||i.y!==it.y)&&control(i.label)===name){i.x=it.x;i.y=it.y;hit=true}
+  if(hit)saveFlow(g)}
+}
+/* ticks are for the flight in hand, so they are not saved; "preflight checked" lasts 12 hours */
+const ticks=new Set(),tk=(f,it)=>f.id+'/'+it.id;
+function checkedAt(f){const t=S.done?.[f.id];return t&&Date.now()-t<432e5?new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''}
+const panelChip=f=>!isExt(f)&&f.items.some(isCheck)?`<button id="panel" class="${S.settings.panel?'on':''}" aria-pressed="${!!S.settings.panel}">${S.settings.panel?icon('check'):''}Panel only</button>`:'';
+const undoBtn=f=>undo.some(u=>u.id===f.id)?`<button class="link" id="undo">${icon('undo')}Undo</button>`:'';
+function checklist(f,sub){
+ V=null;stage=null;const ext=isExt(f),done=ext&&checkedAt(f),air=view.name==='flyedit';
+ $('#app').innerHTML=`<div class="nav">${ib('back','back','Back')}<div class="grow"><h2>${esc(f.name)}</h2><div class="sub">${esc(craftOf(f))}, ${phaseOf(f).toLowerCase()}</div></div>${air?'':ib('exp','share','Export')}${ib('menu','more',air?'Checklist options':'Flow options')}</div>
+ ${!air&&panelChip(f)?`<div class="chips">${panelChip(f)}</div>`:''}
+ <div class="scroll" id="cl"><div class="page">${ext&&!air?'<p class="dim small">Done outside the aircraft, so there’s no photo or drill. Tick as you go if it helps.</p>':''}${list(f,sub,`<div class="tail"><button class="link" id="addrow">${icon('plus')}${air?'Add item':'Add step'}</button>${undoBtn(f)}</div>`)}</div></div>
+ <div class="sheet"><div class="dock" style="padding-top:12px">${air?'<button class="btn pri" id="fdone" style="flex:1">Done</button>':ext?`<button class="btn ${done?'':'pri'}" id="pre" style="flex:1;flex-direction:row;font-size:16px;gap:8px">${icon('check')}${done?`Checked at ${done}. Undo`:phaseOf(f)==='Preflight'?'Preflight checked':'Mark as checked'}</button>`:`<button class="btn pri" data-m="recall">${icon('check')}Recall drill</button><button class="btn" id="photo" style="padding:0 14px;font-size:14px;flex-direction:row;gap:8px">${icon('image')}Add photo</button>`}</div></div>`;
+ if(air){const leave=()=>view.ret==='flyrun'?go('flyrun',{fid:f.id}):go('fly',{edit:true});$('#back').onclick=$('#fdone').onclick=leave;$('#menu').onclick=()=>flyMenu(f)}
+ else{$('#back').onclick=()=>go('craft',{craft:f.craftId});$('#menu').onclick=()=>flowMenu(f);$('#exp').onclick=()=>exportDialog(f,sub)}
+ if($('#pre'))$('#pre').onclick=()=>{S.done||={};if(done){delete S.done[f.id];persist();return keep()}S.done[f.id]=Date.now();persist();for(const i of f.items)ticks.delete(tk(f,i));go('craft',{craft:f.craftId});toast(phaseOf(f)==='Preflight'?'Preflight checked':'Checked')};
+ if($('#photo'))$('#photo').onclick=()=>pickFile(async c=>{const photo=await storePhoto(c);for(const g of flowsOf(f.craftId))if(g.photo.kind==='none'){g.photo={...photo};saveFlow(g)}view.placing=true;view.adding=false;render()});
+ $('#addrow').onclick=()=>stepDialog(f,{id:uid(),type:'step',sub:sub||f.subflows[0].id,label:'',action:''},true);
+ bindList(f);
+}
+function bindList(f){
+ document.querySelectorAll('[data-es]').forEach(b=>b.onclick=()=>subDialog(f,f.subflows.find(s=>s.id===b.dataset.es)));
+ document.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>stepDialog(f,{id:uid(),type:'divider',sub:b.dataset.sec,label:''},true));
+ if($('#panel'))$('#panel').onclick=()=>{S.settings.panel=!S.settings.panel;saveSettings();keep()};
+ if($('#untick'))$('#untick').onclick=()=>{for(const i of f.items)ticks.delete(tk(f,i));keep()};
+ if($('#undo'))$('#undo').onclick=()=>{for(let i=undo.length-1;i>=0;i--)if(undo[i].id===f.id){const [u]=undo.splice(i,1);saveFlow(JSON.parse(u.s));break}keep()};
+ const find=id=>f.items.find(i=>i.id===id);
+ const remove=id=>{snapshot(f);f.items=f.items.filter(i=>i.id!==id);view.sel=null;saveFlow(f);keep();toast('Deleted. Undo brings it back.')};
+ document.querySelectorAll('.sw').forEach(w=>gestures(w,{
+  tap(){const it=find(w.dataset.id);if(view.name==='flyedit')return stepDialog(f,it);if(it.type!=='step')return;
+   if(!V||isExt(f)||isCheck(it)){const k=tk(f,it);ticks.has(k)?ticks.delete(k):ticks.add(k);return keep()}
+   view.sel=it.id;document.querySelectorAll('.sw').forEach(x=>x.classList.toggle('sel',x===w));if(placed(it))focusOn(it);else toast('Not on the photo yet. Use Place steps.')},
+  edit:()=>stepDialog(f,find(w.dataset.id)),
+  remove:()=>remove(w.dataset.id),
+  reorder(ids){const moved=ids.map(find),slots=f.items.map((x,i)=>ids.includes(x.id)?i:-1).filter(i=>i>=0);
+   if(slots.every((n,i)=>f.items[n]===moved[i]))return;
+   snapshot(f);slots.forEach((n,i)=>f.items[n]=moved[i]);saveFlow(f);keep()}
+ }));
+}
+/* one row: tap, press and hold to edit, hold then move to reorder, swipe left for Delete */
+function gestures(w,on){
+ const row=w.firstElementChild,del=w.lastElementChild,WIDE=88;
+ let x0,y0,x=0,base=0,mode=null,timer,scroller,top0,sc0,py,auto;
+ const set=v=>{x=v;row.style.transform=v?`translateX(${v}px)`:'';w.classList.toggle('open',v<0)};
+ w.shut=()=>{base=0;set(0)};
+ const follow=()=>{
+  const box=w.parentNode,dy=()=>py-y0+(scroller.scrollTop-sc0)-(w.offsetTop-top0);
+  const mid=()=>w.offsetTop+dy()+w.offsetHeight/2;
+  let n;
+  while((n=w.previousElementSibling)?.classList.contains('sw')&&mid()<n.offsetTop+n.offsetHeight/2)box.insertBefore(n,w.nextSibling);
+  while((n=w.nextElementSibling)?.classList.contains('sw')&&mid()>n.offsetTop+n.offsetHeight/2)box.insertBefore(n,w);
+  w.style.transform=`translateY(${dy()}px)`;
+ };
+ const move=e=>{
+  const dx=e.clientX-x0,dy=e.clientY-y0;py=e.clientY;
+  if(mode==='press'){if(Math.hypot(dx,dy)<8)return;clearTimeout(timer);mode=Math.abs(dx)>Math.abs(dy)?'swipe':'scroll';if(mode==='swipe')w.classList.add('moving')}
+  if(mode==='swipe')set(Math.min(0,Math.max(-WIDE-24,base+dx)));
+  if(mode==='held'&&Math.abs(dy)>6){mode='drag';auto=setInterval(()=>{const r=scroller.getBoundingClientRect(),v=py<r.top+44?-7:py>r.bottom-44?7:0;if(v){scroller.scrollTop+=v;follow()}},16)}
+  if(mode==='drag')follow();
+ };
+ const end=e=>{
+  clearTimeout(timer);clearInterval(auto);removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
+  const was=mode,ok=e.type==='pointerup';mode=null;w.classList.remove('moving','lift');w.style.transform='';
+  if(was==='swipe'){base=ok&&x<-WIDE/2?-WIDE:0;return set(base)}
+  if(was==='drag')return on.reorder([...w.parentNode.querySelectorAll(':scope>.sw')].map(n=>n.dataset.id));
+  if(!ok)return;
+  if(was==='held')return on.edit();
+  if(was==='press'){if(base)return w.shut();on.tap()}
+ };
+ row.onpointerdown=e=>{
+  if(e.button)return;
+  document.querySelectorAll('.sw.open').forEach(o=>o!==w&&o.shut());
+  x0=e.clientX;y0=py=e.clientY;mode='press';scroller=w.closest('.scroll');top0=w.offsetTop;sc0=scroller.scrollTop;
+  addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);
+  timer=setTimeout(()=>{if(mode!=='press'||base)return;mode='held';w.classList.add('lift');navigator.vibrate?.(15)},430);
+ };
+ row.addEventListener('touchmove',e=>{if(mode==='held'||mode==='drag')e.preventDefault()},{passive:false});
+ row.oncontextmenu=e=>e.preventDefault();
+ row.onkeydown=e=>{const k=e.key;if(k==='Enter'||k===' '){e.preventDefault();on.tap()}else if(k==='F2'||k==='e')on.edit();else if(k==='Delete'||k==='Backspace')on.remove()};
+ del.onclick=on.remove;
+}
+function keep(){const q=()=>$('#cl')||$('.sheet .body'),sc=q()?.scrollTop||0;render();const e=q();if(e)e.scrollTop=sc}
+function list(f,sub,tail='',pic=false){
+ const air=view.name==='flyedit',ext=isExt(f),panel=!ext&&!air&&S.settings.panel;
+ const row=(it,s)=>{
+  let lead='',cls='';
+  if(it.type==='step'&&!air){
+   const tick=!pic||ext||isCheck(it),on=ticks.has(tk(f,it));
+   lead=tick?`<span class="box${on?' on':''}">${on?icon('check'):''}</span>`:`<span class="num" style="background:${esc(s.color)}">${numOf(f,it)}</span>`;
+   if(tick&&on)cls=' ticked';
+  }
+  return `<div class="sw${view.sel===it.id?' sel':''}" data-id="${esc(it.id)}"><div class="${it.type==='step'?'step':'sec'}${cls}" tabindex="0" role="button">${lead}${it.type==='step'?`<span class="txt"><span>${esc(it.label||'Unnamed step')}</span><span class="act">${esc(it.action)}</span></span>`:`<span class="txt">${esc(it.label)}</span>`}</div><button class="del" tabindex="-1">${icon('trash')}Delete</button></div>`};
+ const any=f.items.some(i=>ticks.has(tk(f,i)));
+ return f.subflows.filter(s=>!sub||s.id===sub).map(s=>`<div class="group"><div class="ghead"><span class="dot" style="background:${esc(s.color)}"></span><b>${esc(s.name)}</b><button class="link" data-es="${esc(s.id)}" aria-label="Edit ${esc(s.name)}">${icon('edit')}</button></div><div>`+
+  f.items.filter((i,n,all)=>i.sub===s.id&&!(panel&&(isCheck(i)||(i.type==='divider'&&!hasPanel(all,n,s.id))))).map(it=>row(it,s)).join('')+
+  `</div><button class="link" data-sec="${esc(s.id)}">${icon('plus')}Add section</button></div>`).join('')+tail+
+  (any&&!air?'<button class="link" id="untick">Clear ticks</button>':'')+
+  (f.items.length?`<ul class="tips">${air?'<li><b>Tap</b> or <b>press and hold</b> to edit</li>':`<li><b>Tap</b> to tick off${pic?', or to find a control on the photo':''}</li><li><b>Press and hold</b> to rename or edit</li>`}<li><b>Hold, then drag</b> to reorder</li><li><b>Swipe left</b> to delete</li></ul>`:'');
+}
+/* does this section still have something to show in panel-only view? */
+function hasPanel(all,n,sub){for(let i=n+1;i<all.length;i++){const x=all[i];if(x.sub!==sub)continue;if(x.type==='divider')return false;if(!isCheck(x))return true}return false}
+function stepDialog(f,it,pendingDivider,fresh){
+ const step=it.type==='step';
+ dialog(`<form id="sf"><h2>${!step?'Section':pendingDivider?'New step':isCheck(it)?'Check-off item':'Step '+numOf(f,it)}</h2>
+  <label for="l">${step?'Item':'Section name'}</label><input id="l" value="${esc(it.label)}" placeholder="${step?'Fuel selector':'Overhead panel'}" autocomplete="off">
+  ${step?`<label for="a">Action</label><input id="a" value="${esc(it.action)}" placeholder="BOTH, ON, SET" autocomplete="off">`:''}
+  ${step&&!isExt(f)?`<label for="k">Type</label><select id="k"><option value="">Cockpit control, tap it on the photo</option><option value="1" ${isCheck(it)?'selected':''}>Check-off only, not on the panel</option></select>`:''}
+  ${f.subflows.length>1?`<label for="s">Subflow</label><select id="s">${f.subflows.map(s=>`<option value="${esc(s.id)}" ${s.id===it.sub?'selected':''}>${esc(s.name)}</option>`).join('')}</select>`:''}
+  <div class="row">${pendingDivider?'<button type="button" class="btn" data-close>Cancel</button>':'<button type="button" class="btn danger" id="del">Delete</button>'}<button class="btn pri">Save</button></div>${pendingDivider&&step?'<button class="btn" name="more" style="width:100%;margin-top:8px">Save and add another</button>':''}</form>`,d=>{
+  if(!it.label)d.querySelector('#l').focus();
+  d.querySelector('#sf').onsubmit=e=>{e.preventDefault();snapshot(f);const was=it.label;
+   it.label=d.querySelector('#l').value.trim()||(step?'Step '+numOf(f,it):'Section');
+   if(step){it.action=d.querySelector('#a').value.trim();const k=d.querySelector('#k');if(k)it.chk=!!k.value}
+   const s=d.querySelector('#s');if(s)it.sub=s.value;view.last=it.sub;
+   if(pendingDivider)f.items.push(it);
+   saveFlow(f);if(placed(it)&&it.label!==was)share(f,it);d.close();keep();
+   if(e.submitter?.name==='more')stepDialog(f,{id:uid(),type:'step',sub:it.sub,label:'',action:''},true)};
+  const del=d.querySelector('#del');if(del)del.onclick=()=>{snapshot(f);f.items=f.items.filter(i=>i.id!==it.id);view.sel=null;saveFlow(f);d.close();keep()};
+ },
+ /* backing out of a step that a tap on the photo has just made removes it again */
+ fresh&&(()=>{f.items=f.items.filter(i=>i!==it);view.sel=null;saveFlow(f);keep()}));
+}
+function subDialog(f,s){
+ dialog(`<form id="sf"><h2>${s?'Edit subflow':'New subflow'}</h2><label for="n">Name</label><input id="n" value="${esc(s?.name??(f.subflows.length===1?'Pilot Monitoring':''))}" autocomplete="off">
+ <label>Colour</label><div class="swatches">${COLORS.map((c,i)=>`<button type="button" data-k="${c}" aria-label="Colour ${i+1}" style="background:${c}"></button>`).join('')}</div>
+ <div class="row">${s&&f.subflows.length>1?'<button type="button" class="btn danger" id="del">Delete</button>':'<button type="button" class="btn" data-close>Cancel</button>'}<button class="btn pri">Save</button></div></form>`,d=>{
+  let pick=s?.color||COLORS[f.subflows.length%COLORS.length];
+  const mark=()=>d.querySelectorAll('[data-k]').forEach(b=>b.innerHTML=b.dataset.k===pick?icon('check'):'');mark();
+  d.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{pick=b.dataset.k;mark()});
+  d.querySelector('#sf').onsubmit=e=>{e.preventDefault();const name=d.querySelector('#n').value.trim()||'Subflow';snapshot(f);
+   if(s){s.name=name;s.color=pick}else{const id=uid();f.subflows.push({id,name,color:pick});view.sub=id}
+   saveFlow(f);d.close();render()};
+  const del=d.querySelector('#del');if(del)del.onclick=()=>ask('Delete subflow?',`“${s.name}” and its steps will be removed. Undo brings them back until you close the page.`,'Delete',()=>{snapshot(f);f.subflows=f.subflows.filter(x=>x.id!==s.id);f.items=f.items.filter(i=>i.sub!==s.id);view.sub=null;saveFlow(f);render()});
+ });
+}
+function flowMenu(f){
+ dialog(`<h2>${esc(f.name)}</h2><div class="menu"><button id="det">${icon('edit')}Edit details</button>${f.photo.kind==='none'||isExt(f)?'':`<button id="rot">${icon('rotate')}Rotate photo</button>`}${isExt(f)?'':`<button id="rep">${icon('image')}Replace photo</button>`}<button id="dup">${icon('copy')}Duplicate flow</button><button class="danger" id="del">${icon('trash')}Delete flow</button></div><div class="row"><button class="btn" data-close>Close</button></div>`,d=>{
+  d.querySelector('#det').onclick=()=>flowDetails(f);
+  if(d.querySelector('#rep'))d.querySelector('#rep').onclick=()=>pickFile(async c=>{f.photo=await storePhoto(c);saveFlow(f);d.close();render();toast('Check that your steps still line up')});
+  if(d.querySelector('#rot'))d.querySelector('#rot').onclick=async()=>{try{const img=await loadImg(await photoUrl(f.photo));snapshot(f);
+    f.photo=await storePhoto(canvasFrom(img,f.photo.w,f.photo.h,90));
+    for(const i of f.items){if(i.x!=null)[i.x,i.y]=[1-i.y,i.x];delete i.bend}
+    saveFlow(f);d.close();render()}catch{toast('Could not rotate this photo. Try replacing it.')}};
+  d.querySelector('#dup').onclick=()=>{const c=JSON.parse(JSON.stringify(f));c.id=uid();c.name+=' copy';saveFlow(c);go('flow',{fid:c.id})};
+  d.querySelector('#del').onclick=()=>ask('Delete this flow?',`“${f.name}” will be removed from this device.`,'Delete',()=>{tombstone(f);go('craft',{craft:f.craftId})});
+ });
+}
+function flowDetails(f){
+ dialog(`<form id="sf"><h2>Flow details</h2><label for="n">Flow name</label><input id="n" value="${esc(f.name)}" autocomplete="off"><label for="ac">Aircraft</label><select id="ac">${[...myCrafts(),...templates()].map(c=>`<option value="${esc(c.id)}" ${c.id===f.craftId?'selected':''}>${esc(c.name)}${c.tpl?' (template)':''}</option>`).join('')}</select>${phaseSelect(phaseOf(f))}
+ <label class="check"><input type="checkbox" id="ext" ${isExt(f)?'checked':''}>Walk-around check: tick list only</label>
+ <label class="check"><input type="checkbox" id="mem" ${f.memory?'checked':''}>Memory item</label>
+ <div class="row"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save</button></div></form>`,d=>{
+  d.querySelector('#sf').onsubmit=e=>{e.preventDefault();f.name=d.querySelector('#n').value.trim()||'Untitled';f.craftId=d.querySelector('#ac').value;f.phase=d.querySelector('#ph').value;f.memory=d.querySelector('#mem').checked;f.ext=d.querySelector('#ext').checked;saveFlow(f);d.close();render()};
+ });
+}
+
+/* ---------- practice, quiz, find-it, slideshow ---------- */
+const NAMES={recall:'Recall',practice:'Practice',quiz:'Quiz',find:'Find-It',slides:'Slideshow'};
+const SLOW=8000;
+function ordered(f,sub){return f.subflows.filter(s=>!sub||s.id===sub).flatMap(s=>stepsOf(f,s.id))}
+function sectionOf(f,it){let name='';for(const i of f.items){if(i.sub!==it.sub)continue;if(i===it)break;if(i.type==='divider')name=i.label}return name}
+function speak(t){if(S.settings.voice&&window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t))}}
+const fmt=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function startRun(fid,mode,sub){
+ const f=S.flows[fid],all=ordered(f,sub).filter(i=>!(S.settings.panel&&isCheck(i))),panel=all.filter(i=>!isCheck(i)),on=panel.filter(placed);
+ /* check-off items come up in Practice and Quiz with a button instead of a tap on the photo */
+ let q=mode==='recall'?all:mode==='find'||mode==='slides'?on:all.filter(i=>isCheck(i)||placed(i));
+ if(!q.length||(mode!=='recall'&&!on.length))return toast(all.length?'Place steps on the photo first':'Add at least one step first');
+ if(mode!=='recall'&&on.length<panel.length)toast(`Drilling the ${on.length} of ${panel.length} controls placed on the photo`);
+ if(mode==='find'){q=[...q];for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]]}}
+ go('run',{fid,mode,sub,q,i:0,miss:0,log:[],trail:[],t0:Date.now(),ts:Date.now(),flash:null});
+}
+/* text-only drill: name the action, reveal it, grade yourself. Works without a photo. */
+function recall(){
+ V=null;stage=null;const f=S.flows[view.fid],{q}=view;
+ const finishRecall=()=>{const score=view.trail.filter(t=>t.ok).length,ms=Date.now()-view.t0,missed=view.trail.filter(t=>!t.ok),sub=view.sub;
+  addResult(f.id,{mode:'recall',score,total:q.length,ms,at:Date.now()});
+  $('#app').innerHTML=`<div class="nav">${ib('back','x','Close')}</div><div class="scroll"><div class="page"><h1 class="title">Debrief</h1><p class="lead">${esc(f.name)}, recall</p>
+  <div class="stats"><div><b>${score}/${q.length}</b>got it</div><div><b>${fmt(ms)}</b>time</div><div><b style="color:var(--${missed.length?'bad':'good'})">${missed.length}</b>missed</div></div>
+  ${missed.length?`<div class="panel"><h3>What to review</h3>${missed.map(t=>`<div class="log"><span style="color:var(--bad)">${icon('x')}</span><span class="grow">${esc(t.it.label)}</span><span class="t">${esc(t.it.action)}</span></div>`).join('')}</div>`:''}
+  <button class="btn pri" id="again" style="width:100%">Try again</button><button class="btn" id="dn" style="width:100%;margin-top:8px">Done</button></div></div>`;
+  $('#again').onclick=()=>startRun(f.id,'recall',sub);$('#dn').onclick=$('#back').onclick=()=>go('flow',{fid:f.id})};
+ const card=()=>{const it=q[view.i];if(!it)return finishRecall();const sec=sectionOf(f,it);
+  $('#app').innerHTML=`<div class="nav">${ib('back','x','Exit')}<div class="grow"><h2>Recall</h2><div class="sub">${esc(f.name)}</div></div></div>
+  <div class="status"><div class="track"><i style="width:${view.i/q.length*100}%"></i></div><span class="clock">${view.i+1}/${q.length}</span></div>
+  <div class="scroll"><div class="page" style="padding-top:18vh;text-align:center"><div class="dim">${esc(sec)}</div><h1 class="title">${esc(it.label)}</h1>
+  ${view.shown?`<div class="prompt"><div class="call" style="font-size:24px">${esc(it.action||'No action')}</div></div>`:'<p class="dim">Say the action, then check it.</p>'}</div></div>
+  <div class="sheet"><div class="dock" style="padding-top:12px">${view.shown?'<button class="btn" id="no" style="flex:1;font-size:16px">Missed it</button><button class="btn pri" id="yes">Got it</button>':'<button class="btn pri" id="show">Show action</button>'}</div></div>`;
+  $('#back').onclick=()=>go('flow',{fid:f.id});
+  const grade=ok=>{view.trail.push({it,ok});view.i++;view.shown=false;card()};
+  if($('#show'))$('#show').onclick=()=>{view.shown=true;speak(it.action);card()};
+  if($('#yes')){$('#yes').onclick=()=>grade(true);$('#no').onclick=()=>grade(false)}
+ };
+ card();
+}
+async function run(){
+ const f=S.flows[view.fid],{mode,q}=view,timed=mode==='quiz'||mode==='find';
+ if(mode==='recall')return recall();
+ $('#app').innerHTML=`<div class="nav">${ib('back','x','Exit')}<div class="grow"><h2>${NAMES[mode]}</h2><div class="sub">${esc(f.name)}</div></div>${ib('vo',S.settings.voice?'sound':'mute','Voice read-out',S.settings.voice?'on':'')}</div>
+ <div class="status"><div class="track"><i id="m"></i></div><span id="count" class="clock"></span>${timed?'<span id="clock" class="clock">0:00</span>':''}</div>
+ <div class="main"><div class="view"><div id="stage"><svg></svg><div class="tools"><button id="fit" aria-label="Fit photo">${icon('fit')}</button></div></div></div><div class="sheet"><div class="prompt" id="pr" aria-live="polite"></div></div></div>`;
+ stage=$('#stage');
+ const done=()=>q.slice(0,view.i).filter(placed);
+ V={flow:f,url:'',
+  marks(){const cur=q[view.i];
+   if(mode==='practice')return {list:[...done(),cur].filter(i=>i&&placed(i)),arrows:true,sel:cur?.id,flash:view.flash};
+   if(mode==='slides')return {list:q.slice(0,view.i+1),arrows:true,sel:cur?.id};
+   if(mode==='quiz')return {list:[...done(),...(view.miss>=3&&cur?[cur]:[])],arrows:true,flash:view.flash};
+   return {list:view.miss>=3&&cur?[cur]:[],arrows:false,flash:view.flash};
+  },
+  tap(p){
+   const cur=q[view.i];if(mode==='slides')return step(1);if(!cur||isCheck(cur))return;
+   const c=toScr(f,cur),tol=Math.max(30,.045*f.photo.w*T.s),n=toImg(f,p);
+   if(Math.hypot(c.x-p.x,c.y-p.y)<=tol){
+    const spent=Date.now()-view.ts;
+    if(timed){if(spent>SLOW&&!view.miss)note('slow',cur,spent);view.trail.push({it:cur,n:numOf(f,cur),spent,ok:!view.miss})}
+    flash(cur.x,cur.y,'#3ed598');step(1)}
+   else{view.miss++;if(timed)note('miss',cur,Date.now()-view.ts);flash(n.x,n.y,'#ff6b6b');navigator.vibrate?.(60);prompt_()}
+  }};
+ const note=(type,it,spent)=>view.log.push({type,n:numOf(f,it),label:it.label,at:Date.now()-view.t0,spent});
+ function flash(x,y,color){view.flash={x,y,color};draw();const v=view;setTimeout(()=>{if(view===v){v.flash=null;draw()}},600)}
+ function step(d){view.i=Math.max(0,view.i+d);view.miss=0;view.ts=Date.now();if(view.i>=q.length)return finish();prompt_();draw()}
+ function prompt_(){
+  const cur=q[view.i],sub=f.subflows.find(s=>s.id===cur.sub),sec=sectionOf(f,cur);
+  $('#m').style.width=view.i/q.length*100+'%';$('#count').textContent=(view.i+1)+'/'+q.length;
+  const head=`<div class="dim small"><span class="dot" style="background:${esc(sub.color)};margin-right:7px"></span>${esc(sub.name)}${sec&&mode!=='find'?', '+esc(sec):''}</div>`;
+  let body;
+  if(isCheck(cur))body=`<div class="big">${esc(cur.label)}</div><div class="call">${esc(cur.action)}</div><div class="dim small">Not a panel control. Check it off.</div>`;
+  else if(mode==='quiz')body=`<div class="big">${view.miss>=3?esc(cur.label):'Tap step '+numOf(f,cur)}</div><div class="dim">${view.miss>=3?'It’s shown on the photo. Tap it to continue.':view.miss?`Not there. ${plural(3-view.miss,view.miss===2?'try':'attempt')} left.`:'From memory, no hints.'}</div>`;
+  else if(mode==='find')body=`<div class="big">${esc(cur.label)}</div><div class="dim">${view.miss>=3?'It’s shown on the photo. Tap it to continue.':view.miss?'Not there. Try again.':'Find it on the photo.'}</div>`;
+  else body=`<div class="big">${esc(cur.label)}</div><div class="call">${esc(cur.action)}</div>`;
+  const ctl=isCheck(cur)?`<div class="row">${timed?'':`<button class="btn" id="prev" ${view.i?'':'disabled'}>Back</button>`}<button class="btn pri" id="next">${icon('check')}Checked</button></div>`:timed?`<div class="row"><button class="btn" id="skip">Skip step</button></div>`:
+   `<div class="row"><button class="btn" id="prev" ${view.i?'':'disabled'}>Back</button>${mode==='slides'?`<button class="btn" id="play">${view.playing?'Pause':'Play'}</button>`:''}<button class="btn pri" id="next">${view.i===q.length-1?'Finish':'Next'}</button></div>`;
+  $('#pr').innerHTML=head+body+ctl;
+  if($('#prev'))$('#prev').onclick=()=>step(-1);
+  if($('#next'))$('#next').onclick=()=>step(1);
+  if($('#skip'))$('#skip').onclick=()=>{note('skip',cur,Date.now()-view.ts);view.trail.push({it:cur,n:numOf(f,cur),spent:Date.now()-view.ts,ok:false});step(1)};
+  if($('#play'))$('#play').onclick=()=>{view.playing=!view.playing;clearInterval(go.timer);if(view.playing)go.timer=setInterval(()=>{if(view.i>=q.length-1){view.playing=false;clearInterval(go.timer);prompt_()}else step(1)},2800);prompt_()};
+  const key=view.i+':'+cur.id;
+  if(view.said!==key){view.said=key;if(mode!=='quiz')speak(mode==='find'?'Find '+cur.label:cur.label+'. '+cur.action);if(mode==='slides'&&view.i)focusOn(cur)}
+ }
+ function finish(){
+  clearInterval(go.timer);clearInterval(go.clock);
+  if(mode==='slides')return go('flow',{fid:f.id,sub:view.sub||'all'});
+  const total=timed?q.filter(i=>!isCheck(i)).length:q.length,score=timed?view.trail.filter(t=>t.ok).length:total,ms=Date.now()-view.t0,sub=view.sub,log=view.log,trail=view.trail;
+  addResult(f.id,{mode,score,total,ms,at:Date.now()});
+  const mistakes=log.filter(l=>l.type!=='slow').length,slow=log.length-mistakes;
+  const what={miss:'Missed tap',slow:'Hesitation',skip:'Skipped'},mark={miss:['x','bad'],skip:['x','bad'],slow:['slow','warn']};
+  V=null;
+  $('#app').innerHTML=`<div class="nav">${ib('back','x','Close')}<span class="grow"></span></div><div class="scroll"><div class="page">
+  <h1 class="title">${timed?'Debrief':'Flow complete'}</h1><p class="lead">${esc(f.name)}, ${NAMES[mode].toLowerCase()}</p>
+  <div class="stats"><div><b>${timed?score+'/'+total:total}</b>${timed?'first try':'steps'}</div><div><b>${fmt(ms)}</b>time</div>${timed?`<div><b style="color:var(--${mistakes?'bad':'good'})">${mistakes}</b>mistakes</div><div><b style="color:var(--${slow?'warn':'good'})">${slow}</b>hesitations</div>`:''}</div>
+  ${log.length?`<div class="panel"><h3>What to review</h3>${log.map(l=>`<div class="log"><span style="color:var(--${mark[l.type][1]})">${icon(mark[l.type][0])}</span><span class="grow">${what[l.type]}, step ${l.n}<br><span class="dim small">${esc(l.label)}</span></span><span class="t">${fmt(l.at)}<br>${Math.round(l.spent/1000)}s on step</span></div>`).join('')}</div>`:''}
+  ${trail.length?`<div class="panel"><h3>Your attempt</h3>${trail.map(t=>`<div class="log"><span style="color:var(--${t.ok?'good':'bad'})">${icon(t.ok?'check':'x')}</span><span class="grow">${t.n}. ${esc(t.it.label)}</span><span class="t">${(t.spent/1000).toFixed(1)}s</span></div>`).join('')}</div>`:''}
+  <button class="btn pri" id="again" style="width:100%">Try again</button><button class="btn" id="dn" style="width:100%;margin-top:8px">Done</button></div></div>`;
+  $('#again').onclick=()=>startRun(f.id,mode,sub);
+  $('#dn').onclick=$('#back').onclick=()=>go('flow',{fid:f.id});
+ }
+ bindStage();
+ $('#back').onclick=()=>go('flow',{fid:f.id});
+ $('#fit').onclick=fit;
+ $('#vo').onclick=e=>{S.settings.voice=!S.settings.voice;saveSettings();const b=e.currentTarget;b.classList.toggle('on',S.settings.voice);b.innerHTML=icon(S.settings.voice?'sound':'mute');if(S.settings.voice&&q[view.i]&&mode!=='quiz')speak(q[view.i].label)};
+ const me=V;me.url=await photoUrl(f.photo);if(V!==me)return;
+ if(timed){view.t0=view.ts=Date.now();go.clock=setInterval(()=>{const c=$('#clock');if(c)c.textContent=fmt(Date.now()-view.t0)},500)}
+ prompt_();requestAnimationFrame(fit);
+}
+
+function progress(){
+ V=null;
+ const all=Object.values(S.results).flat(),days=new Set(all.map(r=>new Date(r.at).toDateString()));
+ let streak=0;const d=new Date();if(!days.has(d.toDateString()))d.setDate(d.getDate()-1);
+ while(days.has(d.toDateString())){streak++;d.setDate(d.getDate()-1)}
+ const cards=liveFlows().map(f=>{const l=(S.results[f.id]||[]).filter(r=>r.mode==='quiz'||r.mode==='find'||r.mode==='recall');if(!l.length)return '';
+  const pc=r=>Math.round(r.score/r.total*100);
+  return `<div class="panel"><h3>${esc(f.name)}</h3><div class="dim small">${esc(craftOf(f))}. Best ${Math.max(...l.map(pc))}%, latest ${pc(l[l.length-1])}%.</div>
+  <div class="bars">${l.slice(-14).map(r=>`<i title="${NAMES[r.mode]} ${pc(r)}%" style="height:${Math.max(4,pc(r))}%"></i>`).join('')}</div></div>`}).join('');
+ $('#app').innerHTML=`<div class="nav">${ib('back','back','Back')}<span class="grow"></span></div><div class="scroll"><div class="page"><h1 class="title">Progress</h1><p class="lead">Scores from Recall, Quiz and Find-It.</p>
+ <div class="stats"><div><b>${all.length}</b>sessions</div><div><b>${streak}</b>day streak</div><div><b>${fmt(all.reduce((a,r)=>a+r.ms,0))}</b>time drilled</div></div>
+ ${cards||'<p class="dim">Finish a quiz and your scores appear here.</p>'}</div></div>`;
+ $('#back').onclick=()=>go('home');
+}
+
+/* ---------- in the aircraft: read, check, keep your place ---------- */
+const tabs=on=>`<nav class="tabs">${[['home','book','Study'],['fly','list','Checklist']].map(([n,i,l])=>`<button data-tab="${n}" ${n===on?'class="on" aria-current="page"':''}>${icon(i)}${l}</button>`).join('')}</nav>`;
+function bindTabs(){document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;persist();go(b.dataset.tab)})}
+/* ticks survive closing the app, but not into another day: an old tick must never look like a new one */
+function flight(){
+ const f=S.fly||(S.fly={ticks:{}});
+ if(f.used&&Date.now()-f.used>432e5){f.ticks={};f.used=0;f.at=null;f.emergency=false}
+ return f;
+}
+const flyCraft=()=>liveCraft(flight().craft)||liveCraft('tpl-c152')||myCrafts()[0]||templates()[0];
+const ticked=f=>new Set(flight().ticks[f.id]||[]);
+const progressOf=f=>{const t=ticked(f),all=stepsOf(f);return {n:all.filter(i=>t.has(i.id)).length,of:all.length}};
+const isDone=f=>{const p=progressOf(f);return p.of>0&&p.n===p.of};
+const flyPos=f=>f.pos??1000+PHASES.indexOf(phaseOf(f))*1000+Math.min(f.order??999,999);
+const flyList=(cid,emg)=>flowsOf(cid).filter(f=>(phaseOf(f)==='Emergency')===emg).sort((a,b)=>flyPos(a)-flyPos(b));
+const sameKind=f=>flyList(f.craftId,phaseOf(f)==='Emergency');
+function openList(f){const s=flight();s.at=f.id;persist();go('flyrun',{fid:f.id})}
+function fly(){
+ V=null;const state=flight(),c=flyCraft(),dark=S.settings.theme==='dark',emg=!!state.emergency;
+ const shown=c?flyList(c.id,emg):[],editing=!!(c&&view.edit);
+ /* "next" follows the last one finished, so skipping one does not drag you back to it */
+ let last=-1;shown.forEach((f,i)=>{if(isDone(f))last=i});
+ const next=emg||editing?null:shown.slice(last+1).find(f=>!isDone(f));
+ const card=f=>{const p=progressOf(f),done=!editing&&isDone(f);
+  const inner=`${phIcon(phaseOf(f))}<span class="grow"><b>${esc(f.name)}</b><span class="dim small">${editing?plural(p.of,'item'):done?'Complete':p.n?`${p.n} of ${p.of} checked`:plural(p.of,'item')}</span></span>${done?`<span style="color:var(--good)">${icon('check')}</span>`:icon('next')}`,cls=`item fl${done?' done':''}${emg?' emg':''}`;
+  return editing?`<div class="sw card" data-id="${esc(f.id)}"><div class="${cls}" tabindex="0" role="button">${inner}</div><button class="del" tabindex="-1">${icon('trash')}Delete</button></div>`:`<button class="${cls}" data-fl="${esc(f.id)}">${inner}</button>`};
+ const crafts=[...myCrafts(),...templates()];
+ $('#app').innerHTML=`<div class="nav"><span class="grow"></span>${c?ib('fe',editing?'check':'edit',editing?'Done editing':'Edit checklists',editing?'on':''):''}${ib('th',dark?'sun':'moon',dark?'Use light theme':'Use dark theme')}</div>
+ <div class="scroll" id="cl"><div class="page"><h1 class="title">${editing?'Edit checklists':'Checklist'}</h1>
+ <select id="fc" aria-label="Aircraft">${crafts.map(x=>`<option value="${esc(x.id)}" ${x.id===c?.id?'selected':''}>${esc(x.name)}</option>`).join('')}<option value="+">New aircraft…</option></select>
+ ${editing?`<button class="link" id="fcraft">${icon('edit')}Rename, frequencies or delete this ${c.tpl?'template':'aircraft'}</button>`:''}
+ <div class="seg"><button id="normal" class="${emg?'':'on'}">Normal</button><button id="emerg" class="${emg?'on red':''}">Emergency</button></div>
+ <div id="fbody">
+ ${next?`<button class="btn pri nextl" data-fl="${esc(next.id)}"><span><small>Next</small>${esc(next.name)}</span>${icon('next')}</button>`:''}
+ <div>${shown.map(card).join('')}</div>${shown.length?'':'<p class="dim">No checklists here yet.</p>'}
+ ${c?`<button class="btn" id="newcl" style="width:100%;margin-top:8px">${icon('plus')}New ${emg?'emergency ':''}checklist</button>`:''}
+ ${editing?'<ul class="tips"><li><b>Tap</b> to change a checklist or frequency</li><li><b>Press and hold</b> to rename</li><li><b>Hold, then drag</b> to reorder</li><li><b>Swipe left</b> to delete</li></ul>':''}
+ ${!editing&&Object.values(state.ticks).some(t=>t.length)?`<button class="btn" id="newfl" style="width:100%;margin-top:12px">${icon('undo')}New flight: clear all ticks</button>`:''}
+ ${!c||!(editing||c.freqs.length)?'':`<div class="panel" style="margin-top:20px"><h3>Radio frequencies</h3>${editing?`<div>${c.freqs.map(([n,v],i)=>`<div class="sw fq" data-id="${i}"><div class="step" tabindex="0" role="button"><span class="txt"><span>${esc(n)}</span><span class="act">${esc(v)}</span></span></div><button class="del" tabindex="-1">${icon('trash')}Delete</button></div>`).join('')}</div><button class="link" id="addfq">${icon('plus')}Add frequency</button>`:c.freqs.map(([n,v])=>`<div class="log"><span class="grow">${esc(n)}</span><span class="t big">${esc(v)}</span></div>`).join('')}</div>`}
+ </div><p class="dim small" style="margin-top:24px">Check this against your approved checklist before relying on it, and keep the paper one aboard.</p></div></div>${tabs('fly')}`;
+ if($('#fe'))$('#fe').onclick=()=>{view.edit=!view.edit;render()};
+ if($('#addfq'))$('#addfq').onclick=()=>freqDialog(c,c.freqs.length);
+ document.querySelectorAll('.sw.fq').forEach(w=>{const i=+w.dataset.id,open=()=>freqDialog(c,i);gestures(w,{tap:open,edit:open,
+  remove:()=>ask('Delete this frequency?',`“${c.freqs[i].join(' ').trim()}” is removed.`,'Delete',()=>{c.freqs.splice(i,1);saveCraft(c);keep()}),
+  reorder(ids){if(ids.every((id,n)=>+id===n))return;c.freqs=ids.map(id=>c.freqs[id]);saveCraft(c);keep()}
+ })});
+ if($('#fcraft'))$('#fcraft').onclick=()=>craftDialog(c);
+ if($('#newcl'))$('#newcl').onclick=()=>newChecklist(c,emg);
+ document.querySelectorAll('.sw.card').forEach(w=>{const f=S.flows[w.dataset.id];gestures(w,{
+  tap:()=>go('flyedit',{fid:f.id}),
+  edit:()=>flowDetails(f),
+  remove:()=>ask('Delete this checklist?',`“${f.name}” is removed from this ${c.tpl?'template':'aircraft'}, in Study too. This can’t be undone.`,'Delete',()=>{tombstone(f);keep()}),
+  reorder(ids){ids.forEach((id,n)=>{const g=S.flows[id];if(g.pos!==n){g.pos=n;saveFlow(g)}});keep()}
+ })});
+ bindTabs();
+ $('#th').onclick=()=>{S.settings.theme=dark?'light':'dark';saveSettings();keep()};
+ $('#fc').onchange=e=>{if(e.target.value==='+'){e.target.value=c?.id||'';return newSet()}state.craft=e.target.value;persist();render()};
+ $('#normal').onclick=()=>{view.from=null;state.emergency=false;persist();render()};
+ $('#emerg').onclick=()=>{state.emergency=true;persist();render()};
+ document.querySelectorAll('[data-fl]').forEach(b=>b.onclick=()=>openList(S.flows[b.dataset.fl]));
+ if($('#newfl'))$('#newfl').onclick=()=>ask('Start a new flight?','All ticks are cleared.','Clear ticks',()=>{state.ticks={};state.used=0;state.emergency=false;persist();render()});
+}
+function flyrun(){
+ V=null;stage=null;const f=S.flows[view.fid],state=flight(),t=ticked(f),steps=stepsOf(f),emg=phaseOf(f)==='Emergency';
+ /* the current item is the first unchecked one, counting from a section the pilot jumped to */
+ const from=view.from?f.items.findIndex(i=>i.id===view.from):0;
+ const cur=f.items.slice(Math.max(0,from)).find(i=>i.type==='step'&&!t.has(i.id))||steps.find(i=>!t.has(i.id));
+ const list=sameKind(f),after=list[list.findIndex(g=>g.id===f.id)+1];
+ const save=()=>{state.ticks[f.id]=[...t];state.used=Date.now();if(phaseOf(f)==='Preflight'&&steps.every(i=>t.has(i.id)))(S.done||={})[f.id]=Date.now();persist()};
+ const back=()=>{state.at=null;state.emergency=emg;persist();go('fly')};
+ const rows=f.subflows.map(s=>(f.subflows.length>1?`<h3 class="fsub"><span class="dot" style="background:${esc(s.color)}"></span>${esc(s.name)}</h3>`:'')+
+  f.items.filter(i=>i.sub===s.id).map(i=>i.type==='divider'?`<button class="fsec" data-j="${esc(i.id)}">${esc(i.label)}<small>Start here</small></button>`:
+   `<button class="fit${t.has(i.id)?' on':''}${cur===i?' cur':''}" data-i="${esc(i.id)}" aria-pressed="${t.has(i.id)}"><span class="box${t.has(i.id)?' on':''}">${t.has(i.id)?icon('check'):''}</span><span class="what">${esc(i.label)}</span><span class="do">${esc(i.action)}</span></button>`).join('')).join('');
+ const n=steps.filter(i=>t.has(i.id)).length;
+ $('#app').innerHTML=`<div class="nav">${ib('back','back','All checklists')}<div class="grow"><h2 class="${emg?'red':''}">${esc(f.name)}</h2><div class="sub">${n} of ${steps.length} checked</div></div>${ib('fe','edit','Edit this checklist')}</div>
+ <div class="status"><div class="track"><i style="width:${steps.length?n/steps.length*100:0}%;background:var(--${cur?(emg?'bad':'mag'):'good'})"></i></div></div>
+ <div class="scroll" id="cl"><div class="page">${rows||'<p class="dim">This checklist has no items.</p>'}
+ ${after?`<button class="link" id="skipto">Next checklist: ${esc(after.name)}${icon('next')}</button>`:''}</div></div>
+ <div class="flybar">${cur?`<button class="btn" id="un" aria-label="Untick the last item" ${n?'':'disabled'}>${icon('undo')}</button><button class="btn pri" id="ck">${icon('check')}Check</button>`:
+  `<button class="btn" id="un" aria-label="Untick the last item" ${n?'':'disabled'}>${icon('undo')}</button><button class="btn pri" id="nx">${after&&!emg?'Next: '+esc(after.name):'Done'}</button>`}</div>`;
+ const redraw=()=>{const y=$('#cl').scrollTop;render();$('#cl').scrollTop=y;$('.fit.cur')?.scrollIntoView({block:'center',behavior:'smooth'})};
+ $('#back').onclick=back;
+ $('#fe').onclick=()=>go('flyedit',{fid:f.id,ret:'flyrun'});
+ if($('#skipto'))$('#skipto').onclick=()=>openList(after);
+ if($('#ck'))$('#ck').onclick=()=>{t.add(cur.id);(view.order||=[]).push(cur.id);save();navigator.vibrate?.(20);redraw()};
+ if($('#nx'))$('#nx').onclick=()=>after&&!emg?openList(after):back();
+ $('#un').onclick=()=>{const id=view.order?.pop()||[...t].pop();t.delete(id);view.from=null;save();redraw()};
+ document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const id=b.dataset.i;if(t.has(id))t.delete(id);else{t.add(id);(view.order||=[]).push(id)}save();redraw()});
+ document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{view.from=b.dataset.j;redraw()});
+ if(!view.shown){view.shown=true;$('.fit.cur')?.scrollIntoView({block:'center'})}
+ wake(true);
+}
+/* editing from the Checklist tab: the same list as a flow, without the drills and photo */
+function flyedit(){checklist(S.flows[view.fid],null)}
+function newSet(){
+ dialog(`<form id="sf"><h2>New aircraft</h2><label for="n">Name</label><input id="n" placeholder="Club PA-28" maxlength="60" autocomplete="off">
+ <label for="from">Start from</label><select id="from"><option value="">Blank</option>${templates().map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select>
+ <div class="row"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Create</button></div></form>`,d=>{
+  d.querySelector('#sf').onsubmit=e=>{e.preventDefault();const src=liveCraft(d.querySelector('#from').value),name=d.querySelector('#n').value.trim();
+   const c=copyCraft(src,name||src?.use||'New aircraft',false);flight().craft=c.id;persist();d.close();view.edit=true;render()};
+ });
+}
+function newChecklist(c,emg){
+ dialog(`<form id="sf"><h2>New checklist</h2><label for="n">Name</label><input id="n" required placeholder="${emg?'Alternator failure':'Before taxi'}" maxlength="60" autocomplete="off">${phaseSelect(emg?'Emergency':'Other')}
+ <div class="row"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Create</button></div></form>`,d=>{
+  d.querySelector('#sf').onsubmit=e=>{e.preventDefault();
+   const id=uid(),phase=d.querySelector('#ph').value,pic=flowsOf(c.id).find(f=>f.photo.kind!=='none');
+   saveFlow({id,craftId:c.id,name:d.querySelector('#n').value.trim()||'New checklist',phase,photo:pic?{...pic.photo}:{kind:'none',w:1600,h:1100},subflows:[{id:'a',name:'Checklist',color:COLORS[0]}],items:[]});
+   d.close();flight().emergency=phase==='Emergency';go('flyedit',{fid:id})};
+ });
+}
+function flyMenu(f){
+ dialog(`<h2>${esc(f.name)}</h2><div class="menu"><button id="det">${icon('edit')}Rename or change phase</button><button id="dup">${icon('copy')}Duplicate checklist</button><button class="danger" id="del">${icon('trash')}Delete checklist</button></div>`,d=>{
+  d.querySelector('#det').onclick=()=>flowDetails(f);
+  d.querySelector('#dup').onclick=()=>{const c=JSON.parse(JSON.stringify(f));c.id=uid();c.name+=' copy';delete c.pos;saveFlow(c);go('flyedit',{fid:c.id})};
+  d.querySelector('#del').onclick=()=>ask('Delete this checklist?',`“${f.name}” is removed, in Study too. This can’t be undone.`,'Delete',()=>{tombstone(f);go('fly',{edit:true})});
+ });
+}
+
+/* keep the screen on while a checklist is open */
+let lock=null,wantLock=false;
+async function wake(on){
+ wantLock=on;
+ if(!on){lock?.release().catch(()=>{});lock=null;return}
+ if(lock&&!lock.released)return;
+ try{lock=await navigator.wakeLock?.request('screen');if(!wantLock)wake(false)}catch{}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&view.name==='flyrun'){render()}});
+
+/* ---------- swipe in from the left edge to go back ---------- */
+let wentBack=0;
+function goBack(){
+ /* the phone's own back gesture and ours can both see one swipe */
+ if(Date.now()-wentBack<600)return;
+ const b=$('#dlg').open?$('#dlg .xb'):$('#back');
+ if(b){wentBack=Date.now();b.click()}
+}
+/* one spare history entry, so a phone's back gesture or button stays inside the app */
+function guard(){if(!window.claude&&!history.state?.deep&&($('#dlg').open||$('#back')))history.pushState({deep:1},'')}
+addEventListener('popstate',()=>{goBack();setTimeout(guard,50)});
+/* the page follows the finger, then glides the rest of the way or settles back */
+let edge=null,gliding=false;
+const EASE='transform .3s cubic-bezier(.22,.8,.24,1)';
+function place(x,ease){
+ const d=$('#dlg'),el=d.open?d:$('#app'),bg=$('#under'),p=Math.min(1,x/innerWidth);
+ el.style.transition=ease?EASE:'none';el.style.transform=x?`translateX(${x}px)`:ease?'translateX(0px)':'';
+ if(bg){bg.style.transition=ease?EASE+',opacity .3s':'none';bg.style.transform=`translateX(${(p-1)*25}%)`;bg.style.opacity=.55+.45*p}
+}
+function showUnder(){
+ if($('#dlg').open)return;
+ $('#app').classList.add('sliding');
+ const prev=under.slice(0,DEPTH[view.name]).reverse().find(Boolean);
+ if(!prev)return;
+ document.body.append(prev.node);const sc=prev.node.querySelector('[data-sc]');if(sc)sc.scrollTop=prev.y;
+}
+function settle(){
+ $('#under')?.remove();
+ for(const el of [$('#app'),$('#dlg')]){el.style.transition=el.style.transform=''}
+ $('#app').classList.remove('sliding');gliding=false;
+}
+const canBack=()=>!gliding&&($('#dlg').open||$('#back'));
+addEventListener('touchstart',e=>{
+ const t=e.touches[0];edge=e.touches.length===1&&t.clientX<28&&canBack()?{x:t.clientX,y:t.clientY,dx:0,on:false,v:0,at:e.timeStamp}:null;
+ /* stops iOS running its own, second, back gesture from the same touch */
+ if(edge&&e.cancelable&&!e.target.closest?.('button,input,select,textarea,[role=button]'))e.preventDefault();
+},{passive:false});
+addEventListener('touchmove',e=>{
+ if(!edge)return;const t=e.touches[0],dx=t.clientX-edge.x,dy=t.clientY-edge.y;
+ if(!edge.on){if(Math.hypot(dx,dy)<10)return;if(dx<Math.abs(dy)*1.2){edge=null;return}edge.on=true;showUnder()}
+ if(e.cancelable)e.preventDefault();
+ const x=Math.max(0,dx),dt=e.timeStamp-edge.at;if(dt>0){edge.v=(x-edge.dx)/dt;edge.at=e.timeStamp}
+ edge.dx=x;place(x);
+},{passive:false});
+function lift(e){
+ const g=edge;edge=null;if(!g?.on)return;
+ const go_=e.type==='touchend'&&(g.dx>innerWidth*.35||(g.v>.4&&g.dx>40));
+ gliding=true;place(go_?($('#dlg').open?$('#dlg').offsetWidth+innerWidth:innerWidth):0,true);
+ setTimeout(()=>{if(go_)goBack();settle()},310);
+}
+addEventListener('touchend',lift);addEventListener('touchcancel',lift);
+
+/* ---------- on the Checklist page, swipe left for Emergency and right for Normal ---------- */
+let side=null;
+/* rows being edited keep their own swipe-to-delete */
+addEventListener('touchstart',e=>{const t=e.touches[0];side=view.name==='fly'&&e.touches.length===1&&!$('#dlg').open&&!e.target.closest?.('.sw,select,.tabs,.nav')?{x:t.clientX,y:t.clientY,dx:0,on:false}:null},{passive:true});
+addEventListener('touchmove',e=>{
+ if(!side)return;const t=e.touches[0],dx=t.clientX-side.x,dy=t.clientY-side.y;
+ if(!side.on){if(Math.hypot(dx,dy)<10)return;if(Math.abs(dx)<Math.abs(dy)*1.5){side=null;return}side.on=true}
+ if(e.cancelable)e.preventDefault();
+ side.dx=dx;
+ /* it gives only a little when there is no tab that way */
+ const open=flight().emergency?dx>0:dx<0,b=$('#fbody');
+ b.style.transition='none';b.style.transform=`translateX(${open?dx:dx*.2}px)`;
+},{passive:false});
+function sideEnd(e){
+ const g=side;side=null;if(!g?.on)return;
+ const state=flight(),b=$('#fbody'),go_=e.type==='touchend'&&Math.abs(g.dx)>60&&(state.emergency?g.dx>0:g.dx<0),to=g.dx<0?-1:1;
+ b.style.transition='transform .18s ease-out';
+ if(!go_){b.style.transform='translateX(0px)';return}
+ b.style.transform=`translateX(${to*innerWidth}px)`;
+ setTimeout(()=>{
+  if(view.name!=='fly')return;
+  state.emergency=to<0;persist();render();
+  const n=$('#fbody');n.style.transform=`translateX(${-to*innerWidth}px)`;n.getBoundingClientRect();
+  n.style.transition='transform .24s cubic-bezier(.22,.8,.24,1)';n.style.transform='translateX(0px)';
+ },180);
+}
+addEventListener('touchend',sideEnd);addEventListener('touchcancel',sideEnd);
+
+/* ---------- export ---------- */
+async function renderImage(f,sub){
+ const img=await loadImg(await photoUrl(f.photo)),W=f.photo.w,H=f.photo.h,c=document.createElement('canvas');c.width=W;c.height=H;
+ const x=c.getContext('2d');x.drawImage(img,0,0,W,H);
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">`+overlay(f,stepsOf(f,sub).filter(placed),i=>({x:i.x*W,y:i.y*H}),(a,b,i)=>({x:(a.x+b.x)/2+(i.bend?.x||0)*W,y:(a.y+b.y)/2+(i.bend?.y||0)*H}),Math.max(W,H)*.015,{arrows:true}).replace(/<animate[^>]*\/>/g,'')+'</svg>';
+ x.drawImage(await loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)),0,0);return c;
+}
+async function makePdf(f,sub){
+ await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+ const doc=new window.jspdf.jsPDF({unit:'mm',format:'letter'}),W=215.9,m=16;let y=20;
+ const font=(b,s,g=20)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(s);doc.setTextColor(g)};
+ const rule=()=>{doc.setDrawColor(215);doc.setLineWidth(.3);doc.line(m,y,W-m,y)};
+ const need=h=>{if(y+h>262){doc.addPage();y=20}};
+ font(1,20);doc.text(f.name,m,y);y+=6;font(0,10,110);doc.text(craftOf(f)+' · '+phaseOf(f)+(f.memory?' · Memory item':''),m,y);y+=5;rule();y+=8;
+ for(const s of f.subflows.filter(s=>!sub||s.id===sub)){
+  need(18);doc.setFillColor(s.color);doc.circle(m+1.3,y-1.2,1.3,'F');font(1,10);doc.text(s.name.toUpperCase(),m+5,y);y+=7;
+  for(const it of f.items.filter(i=>i.sub===s.id)){need(7);
+   if(it.type==='divider'){y+=1;font(1,9,110);doc.text(it.label.toUpperCase(),m,y);y+=6;continue}
+   doc.setDrawColor(150);doc.roundedRect(m,y-3.2,3.6,3.6,.7,.7);
+   const label=(isCheck(it)||isExt(f)?it.label:`${numOf(f,it)}.  ${it.label}`).slice(0,52),act=String(it.action).toUpperCase().slice(0,44);
+   font(0,10);doc.text(label,m+7,y);const a=m+9+doc.getTextWidth(label);
+   font(1,10);doc.text(act,W-m,y,{align:'right'});const b=W-m-doc.getTextWidth(act)-2;
+   if(b>a){doc.setDrawColor(190);doc.setLineDashPattern([.2,1.4],0);doc.line(a,y,b,y);doc.setLineDashPattern([],0)}
+   y+=7}
+  y+=4;
+ }
+ if(!isExt(f)&&stepsOf(f,sub).some(placed)){const c=await renderImage(f,sub);doc.addPage();y=20;font(1,14);doc.text(f.name,m,y);
+ const k=Math.min((W-2*m)/c.width,230/c.height);doc.addImage(c.toDataURL('image/jpeg',.88),'JPEG',m,26,c.width*k,c.height*k)}
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);font(0,8,150);doc.text('Flowcheck study aid. Verify against your approved checklist.',m,270);doc.text(new Date().toLocaleDateString(),W-m,270,{align:'right'})}
+ return doc.output('blob');
+}
+function exportDialog(f,sub){
+ dialog(`<h2>Export</h2><p class="dim small">${sub?'The selected subflow':'All subflows'}, as a printable checklist or a picture.</p><div class="row"><button class="btn" id="img" ${!isExt(f)&&stepsOf(f,sub).some(placed)?'':'hidden'}>Image</button><button class="btn pri" id="pdf">PDF checklist</button></div><div id="out"></div><div class="row"><button class="btn" data-close>Close</button></div>`,d=>{
+  const save=saveFile;
+  const name=f.name.replace(/[^\w -]+/g,'').trim()||'flow';
+  d.querySelector('#img').onclick=async()=>{try{const c=await renderImage(f,sub),b=await toBlob(c,'image/png');d.querySelector('#out').innerHTML=`<img alt="Exported flow" style="width:100%;margin-top:14px;border-radius:14px" src="${c.toDataURL('image/jpeg',.85)}"><p class="dim small">Press and hold the picture to save it.</p>`;await save(b,name+'.png')}catch{toast('Could not make the image')}};
+  d.querySelector('#pdf').onclick=async()=>{try{toast('Building PDF…');await save(await makePdf(f,sub),name+'.pdf')}catch{toast('Could not make the PDF. Check your connection.')}};
+ });
+}
+document.addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(m&&view.name==='flow')startRun(view.fid,m.dataset.m,view.sub==='all'?null:view.sub)});
+addEventListener('resize',()=>{if(V&&stage?.isConnected)fit()});
+if(window.claude?.hot?.snapshot)window.claude.hot.snapshot(()=>({name:view.name==='run'?'flow':view.name,fid:view.fid,craft:view.craft}));
+load();
+const boot=d=>{if(d?.name)view=d;else if(S.tab==='fly'){const at=flight().at,f=S.flows[at];view=f&&!f.deleted&&liveCraft(f.craftId)?{name:'flyrun',fid:at}:{name:'fly'}}render();importCloud()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+/* on a real web host: ask the browser to keep the data, and work offline */
+if(!window.claude){navigator.storage?.persist?.().catch(()=>{});if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
